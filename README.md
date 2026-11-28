@@ -1,1 +1,129 @@
 # claude-plans
+
+A planning studio for plans made with Claude. It runs on your own computer as a server, a web page, and the
+`claude-plans` command.
+
+The project is at an early stage. It cannot create or show plans yet. What works is the base for them: you can
+install the studio, run it, check its health, and choose the web page's colors.
+
+## Requirements
+
+- macOS, Linux, or Windows, including Windows Subsystem for Linux. The tests run on macOS, Linux, and Windows,
+  but not under the subsystem.
+- [Node.js](https://nodejs.org) 24, at version 24.15 or newer.
+- [Python](https://www.python.org) 3.12 or newer, which `npm ci` uses to set up your copy. If it does not find
+  your Python, set the `PYTHON` environment variable to its path.
+- [Git](https://git-scm.com). The studio installs from a clone and keeps its data there.
+
+## Install
+
+Clone the repository, then install the studio from the clone:
+
+```sh
+git clone https://github.com/stimothy/claude-plans.git
+cd claude-plans
+npm ci
+npm run install:studio
+```
+
+This saves a copy of the application in `.claude-plans/` in the clone, sets up its database there, and puts the
+`claude-plans` command on your path, with a global npm install. The saved copy stays as it is when the clone
+changes. The install works only on `master`, in the main checkout rather than a worktree, with no local changes
+and no commits that `origin/master` lacks.
+
+If another clone's installation already has the command, the install changes nothing and says how to free it.
+
+## Use the studio
+
+Start the server in the background, then open `http://127.0.0.1:4310` in a browser:
+
+```sh
+claude-plans start --detached
+```
+
+The page lets you choose a theme (system, light, or dark) and a color vision (default, protan, deutan, or
+tritan). Your choices are saved, so they stay after a restart.
+
+| Command                         | What it does                                                    |
+| ------------------------------- | --------------------------------------------------------------- |
+| `claude-plans start`            | Runs the server in the foreground. Press Ctrl+C to stop it.     |
+| `claude-plans start --detached` | Runs the server in the background.                              |
+| `claude-plans health`           | Shows the status, version, database access, and schema version. |
+| `claude-plans health --json`    | Prints the same report as JSON.                                 |
+| `claude-plans stop`             | Stops the server.                                               |
+| `claude-plans install`          | Installs the version that your clone's `master` now has.        |
+
+`start` also takes `--port <number>` and `--log-level <level>`. Every command takes `--data-directory <path>`, to
+use data other than the installation's own. With another directory, `install` builds what your clone has checked
+out, including uncommitted changes, without the checks on `master`. The server accepts connections only from your
+computer, and has no login, so other programs on your computer can use it.
+
+### Update
+
+Update the clone's `master`, then install and start again:
+
+```sh
+git switch master
+git pull
+claude-plans install
+claude-plans start --detached
+```
+
+`install` stops a running server first. Once your local `master` has another version than the installed copy,
+`start` and `health` say to run `install`. Before it changes the database's schema, `install` saves a backup.
+
+### Your data
+
+Everything the studio saves is in `.claude-plans/` in your clone, which Git ignores. Deleting that directory, or
+the clone, deletes your data and its backups. So do `git clean -x` and `git clean -X`, which delete ignored files.
+`git stash --all` also removes the directory, but keeps its files in a stash that you can restore them from.
+Dropping that stash deletes them.
+
+| In `.claude-plans/` | Holds                                                     |
+| ------------------- | --------------------------------------------------------- |
+| `database.sqlite`   | The database.                                             |
+| `settings.yaml`     | Your settings.                                            |
+| `logs/`             | A log file for each program and UTC day.                  |
+| `backups/`          | Copies of the database from before changes to its schema. |
+| `app/`              | The installed application.                                |
+
+When a program writes its first log entry of a day, it deletes its own log files that are older than 14 days.
+
+Each setting in `settings.yaml` is optional:
+
+```yaml
+port: 4310
+logLevel: info # error, warn, info, or debug
+theme: system # system, light, or dark
+colorVision: default # default, protan, deutan, or tritan
+```
+
+Restart the server after changing `port` or `logLevel`. The `--port` and `--log-level` options override them. The
+web page saves `theme` and `colorVision` for you.
+
+To remove the command from your path, stop the server, then run `npm uninstall --global claude-plans-command`.
+This leaves your data in place.
+
+## Work on the code
+
+Never use `npm run install:studio` or a plain `claude-plans install` to try out a change, because they replace the
+application that runs on your data. `npm run dev` runs your working copy with separate data.
+
+Every change starts with an issue and reaches `master` through a pull request, which must pass the checks and
+raise the version. The maintainer merges it. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up your copy,
+check it, and open a pull request. You do not need Claude to contribute. If you use Claude Code here, it follows
+[CLAUDE.md](CLAUDE.md) and the [rules](.claude/rules/).
+
+From version 0.1.0 on, each merge that raises the version creates a
+[release](https://github.com/stimothy/claude-plans/releases).
+
+## Documentation
+
+- [Documentation index](docs/README.md), with the design documents, which explain how everything works, and the
+  architecture decision records.
+- [Security policy](SECURITY.md), for reporting a vulnerability.
+- [Code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](LICENSE)
