@@ -1,9 +1,15 @@
 ---
 paths:
   - "docs/**"
+  - "README.md"
+  - "CONTRIBUTING.md"
+  - "SECURITY.md"
 ---
 
 # Documentation
+
+Write documentation as well-organized prose for people, without run-on sentences or paragraphs. The rest of this
+rule, except the last two points, covers `docs/`.
 
 `docs/adrs/` holds architecture decision records (ADRs), and `docs/designs/` holds design documents.
 

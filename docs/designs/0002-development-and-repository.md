@@ -137,7 +137,9 @@ The CI workflow, in `.github/workflows/ci.yml`, has six kinds of job:
 - **Secret scan** reads the whole Git history with gitleaks. The repository is public, so a committed secret is
   exposed even if a later commit removes it.
 - **Dependency audit** checks the npm and Python packages for known vulnerabilities. It runs on all three
-  systems because the Python audit skips packages that a system would not install.
+  systems because the Python audit skips packages that a system would not install. Any finding fails in an npm
+  package that ships with the application. In npm development tools, which often have findings with no clean
+  fix, only high ones and worse fail. Any known Python finding fails, because the audit gives no severity.
 
 The CI jobs that install dependencies share one setup action, which caches the npm and Python downloads. A new
 push to a pull request cancels the CI run that it replaces, to save time on the runners.

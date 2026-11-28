@@ -24,6 +24,19 @@ flowchart LR
 
 The command also runs the backend's database program, which migrates the database.
 
+The first user is the maintainer, running the studio on their own computer. A person uses the web page, while
+Claude mainly uses the command, so `health` can also print its report as JSON. The studio has no login and is
+not made to be hosted.
+
+## Where it is heading
+
+None of this is designed yet. The studio is expected to become the way the maintainer writes specifications for
+future changes: the maintainer comments on parts of a plan, and Claude watches those threads and answers by
+adjusting the plan. Two questions are open:
+
+- What should plans contain, how should they be stored, and are YAML files their source?
+- How should comments, events, and Claude's watching of threads work?
+
 ## Packages
 
 The application's code lives in npm workspaces under `packages/`. There are five: `domain`, `backend`,
@@ -33,8 +46,8 @@ names the colors to show. The definitions of the data are Zod schemas, so a prog
 get its TypeScript type from the same place.
 
 `frontend` is the web page, written in React and built with Vite. It says hello and lets the user choose
-its colors. Styles are CSS Modules, with the colors in shared CSS variables. It runs in a browser, so `domain`
-must not depend on Node.js. One type check covers the source of
+its colors. Styles are CSS Modules, with the colors in shared CSS variables, and no component library. It runs
+in a browser, so `domain` must not depend on Node.js. One type check covers the source of
 `domain` without the Node.js types, and another covers its tests, which do use them. `domain` exports its
 TypeScript source and has no build step.
 
@@ -248,7 +261,8 @@ be saved is undone, and the page says so.
 `logging` writes to `logs/` in the data directory. It is a separate package because the backend and the command
 both need it, and `domain` must run in a browser. The server logs starting, stopping, and failures. It leaves out
 its token, and the errors that a faulty request causes, which can quote the request's body. The command logs only
-the commands that fail, and never creates a data directory just to log in it.
+the commands that fail, and never creates a data directory just to log in it. The web page's errors stay in the
+browser's console, and are not written to these logs.
 
 Each entry is one line of JSON with a UTC time, a level, and a message. The levels are `error`, `warn`, `info`,
 and `debug`, and a logger drops entries with more detail than its own level. An entry about an error also has the

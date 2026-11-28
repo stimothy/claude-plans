@@ -114,8 +114,9 @@ raise the version. The maintainer merges it. [CONTRIBUTING.md](CONTRIBUTING.md) 
 check it, and open a pull request. You do not need Claude to contribute. If you use Claude Code here, it follows
 [CLAUDE.md](CLAUDE.md) and the [rules](.claude/rules/).
 
-From version 0.1.0 on, each merge that raises the version creates a
-[release](https://github.com/stimothy/claude-plans/releases).
+Each merge that raises the version creates a
+[release](https://github.com/stimothy/claude-plans/releases). Versions stay below 1.0.0 until the project is called
+stable.
 
 ## Documentation
 
