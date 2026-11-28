@@ -17,6 +17,7 @@ flowchart LR
     command["claude-plans command"] -->|HTTP| server
     command -->|runs| programs["Backend programs"]
     programs --> server
+    programs --> data
     server --> data[("Data directory")]
     command --> data
 ```

@@ -54,8 +54,9 @@ tritan). Your choices are saved, so they stay after a restart.
 | `claude-plans install`          | Installs the version that your clone's `master` now has.        |
 
 `start` also takes `--port <number>` and `--log-level <level>`. Every command takes `--data-directory <path>`, to
-use data other than the installation's own. The server accepts connections only from your computer, and has no
-login, so other programs on your computer can use it.
+use data other than the installation's own. With another directory, `install` builds what your clone has checked
+out, including uncommitted changes, without the checks on `master`. The server accepts connections only from your
+computer, and has no login, so other programs on your computer can use it.
 
 ### Update
 
@@ -77,13 +78,15 @@ Everything the studio saves is in `.claude-plans/` in your clone, which Git igno
 the clone, deletes your data and its backups. So do Git commands that remove ignored files, such as
 `git clean -x`, `git clean -X`, and `git stash --all`.
 
-| In `.claude-plans/` | Holds                                                      |
-| ------------------- | ---------------------------------------------------------- |
-| `database.sqlite`   | The database.                                              |
-| `settings.yaml`     | Your settings.                                             |
-| `logs/`             | A log file for each program and UTC day, kept for 14 days. |
-| `backups/`          | Copies of the database from before changes to its schema.  |
-| `app/`              | The installed application.                                 |
+| In `.claude-plans/` | Holds                                                     |
+| ------------------- | --------------------------------------------------------- |
+| `database.sqlite`   | The database.                                             |
+| `settings.yaml`     | Your settings.                                            |
+| `logs/`             | A log file for each program and UTC day.                  |
+| `backups/`          | Copies of the database from before changes to its schema. |
+| `app/`              | The installed application.                                |
+
+When a program writes its first log entry of a day, it deletes its own log files that are older than 14 days.
 
 Each setting in `settings.yaml` is optional:
 

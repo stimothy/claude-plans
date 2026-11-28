@@ -112,21 +112,11 @@ or a `core.hooksPath` setting keeps its own setup.
 ## Checks
 
 `npm run check` runs most quality checks locally. On a pull request, GitHub Actions runs checks in two
-workflows. The rules for `master` require every job of both workflows to pass before a merge. They name each
-required job, so renaming a job or adding one also means changing the rules.
-
-Those rules are a ruleset that is set on GitHub, not kept in the repository. It also blocks deleting and force
-pushing `master`, requires a pull request with its review threads resolved, asks for the review of a code owner,
-whom `.github/CODEOWNERS` names, and allows only squash merges. A branch must be up to date to merge. Nobody can
-bypass these rules.
-
-Dependabot proposes updates each week to the npm packages, the Python packages, and the actions that the
-workflows use. It groups minor and patch updates, or all updates of actions, to keep pull requests few. It
-leaves out major versions of TypeScript, which the linter does not support yet, and of the Node.js types, which
-follow the Node.js version that the project supports.
-
-The CI jobs that install dependencies share one setup action, which caches the npm and Python downloads. A new
-push to a pull request cancels the CI run that it replaces, to save time on the runners.
+workflows. The rules for `master` are a ruleset that is set on GitHub, not kept in the repository. They require
+every job of both workflows to pass, a branch that is up to date, and a pull request with its review threads
+resolved. They ask for the review of a code owner, whom `.github/CODEOWNERS` names, allow only squash merges,
+and block deleting and force pushing `master`. Nobody can bypass them. They name each required job, so renaming
+a job or adding one also means changing the rules.
 
 The CI workflow, in `.github/workflows/ci.yml`, has six kinds of job:
 
@@ -149,6 +139,9 @@ The CI workflow, in `.github/workflows/ci.yml`, has six kinds of job:
 - **Dependency audit** checks the npm and Python packages for known vulnerabilities. It runs on all three
   systems because the Python audit skips packages that a system would not install.
 
+The CI jobs that install dependencies share one setup action, which caches the npm and Python downloads. A new
+push to a pull request cancels the CI run that it replaces, to save time on the runners.
+
 Besides general-purpose formatters and linters, the lint step runs the repository's own rules.
 `scripts/standards` limits the size of files and directories, rejects unclear names, and finds comments that
 turn checks off and tests that are skipped. ESLint applies the matching rules to JavaScript and TypeScript, and
@@ -159,13 +152,18 @@ issue, size, and version of a pull request. It is separate from CI so that editi
 can run it again without repeating the other jobs. It needs only Python's standard library, so it installs
 nothing. Dependabot's pull requests are exempt, because Dependabot cannot follow these rules.
 
+Dependabot proposes updates each week to the npm packages, the Python packages, and the actions that the
+workflows use. It groups minor and patch updates, or all updates of actions, to keep pull requests few. It
+leaves out major versions of TypeScript, which the linter does not support yet, and of the Node.js types, which
+follow the Node.js version that the project supports.
+
 The root `package.json`, every package, and the lockfile must share one version, written as three numbers, as
 release tags are. It must be higher than the version at the tip of the base branch, which is read when the check
-runs. A pass says nothing about later merges, but a branch must be up to date before it merges, and updating it
+runs. A pass says nothing about later merges, but updating a branch, which the rules require before a merge,
 runs the check again.
 
-The CI and Pull request workflows get read-only access, and run on pull requests only. A branch must be up to
-date before it merges, so checking `master` again would test the same content. These workflows run the scripts as
+The CI and Pull request workflows get read-only access, and run on pull requests only. A merged branch was up to
+date, so checking `master` again would test the same content. These workflows run the scripts as
 the pull request has them. A change to a check is therefore judged by its own version, and needs careful review.
 Every workflow names outside actions by commit, so that a moved tag cannot change what runs.
 
