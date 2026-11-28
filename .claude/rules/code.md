@@ -32,9 +32,9 @@ paths:
 - Use full names without abbreviations. Standard terms such as API, CLI, URL, ID, and HTML are allowed, as are
   names that outside tools require. Keep `src` as the name of each package's code directory, which the
   maintainer chose; the name check allows it only as a directory name, not as a file name or a name in code.
-- Follow DRY and the SOLID design principles.
+- Follow DRY and the SOLID design principles. `npm run lint` rejects any copied block of at least 30 tokens and 5
+  lines in JavaScript, TypeScript, or Python, tests included, so put shared code in one place and reuse it.
 - Keep files to 300 lines and directories to 10 files, and split by responsibility instead of creating
   catch-all directories such as `utils`, `helpers`, `common`, or `misc`. CONTRIBUTING.md lists the exemptions.
 - `backend`, `cli`, and `frontend` may import `domain` but never one another. Only `backend` and `cli` may
   import `logging`. Neither `domain` nor `logging` imports `backend`, `cli`, or `frontend`.
-- Update the documentation that describes the code in the same PR.

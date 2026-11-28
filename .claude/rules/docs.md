@@ -8,8 +8,15 @@ paths:
 
 # Documentation
 
-Write documentation as well-organized prose for people, without run-on sentences or paragraphs. The rest of this
-rule, except the last two points, covers `docs/`.
+## Every covered file
+
+- Write well-organized prose for people, without run-on sentences or paragraphs.
+- When updating, revise the surrounding sentences instead of adding new ones at the end.
+- When sources disagree, ADRs outrank code, and code outranks design documents. When they disagree in a way this
+  ranking does not cover, such as README.md or CONTRIBUTING.md against code or another document, ask which is
+  right instead of choosing.
+
+## Only `docs/`
 
 `docs/adrs/` holds architecture decision records (ADRs), and `docs/designs/` holds design documents.
 
@@ -28,5 +35,3 @@ rule, except the last two points, covers `docs/`.
 - Design documents explain how the system works and why, without repeating ADRs, and have no changelog. Split
   a growing one by subject: one part keeps the number, and the others get new numbers.
 - Draw diagrams in raw Mermaid. Put images and screenshots in an `assets/` directory beside the documents.
-- When updating, revise the surrounding sentences instead of adding new ones at the end.
-- When sources disagree, ADRs outrank code, and code outranks design documents.
