@@ -75,8 +75,9 @@ claude-plans start --detached
 ### Your data
 
 Everything the studio saves is in `.claude-plans/` in your clone, which Git ignores. Deleting that directory, or
-the clone, deletes your data and its backups. So do Git commands that remove ignored files, such as
-`git clean -x`, `git clean -X`, and `git stash --all`.
+the clone, deletes your data and its backups. So do `git clean -x` and `git clean -X`, which delete ignored files.
+`git stash --all` also removes the directory, but keeps its files in a stash that you can restore them from.
+Dropping that stash deletes them.
 
 | In `.claude-plans/` | Holds                                                     |
 | ------------------- | --------------------------------------------------------- |
