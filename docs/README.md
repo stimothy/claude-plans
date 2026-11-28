@@ -14,6 +14,7 @@ When sources disagree, ADRs outrank code, and code outranks design documents.
 
 ## Design documents
 
-| Document                                     | Description                                                       |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| [Architecture](designs/0001-architecture.md) | How the repository's tools, safeguards, and checks work, and why. |
+| Document                                                                 | Description                                                                             |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| [Architecture](designs/0001-architecture.md)                             | How the application's packages, data, server, command, and web page work, and why.      |
+| [Development and repository](designs/0002-development-and-repository.md) | How the repository's development tools, safeguards, checks, and releases work, and why. |
