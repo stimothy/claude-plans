@@ -102,6 +102,7 @@ def test_only_python_content_is_read() -> None:
         ("lib/index.ts", "lib"),
         ("scripts/.cfg", "scripts/.cfg"),
         ("tmp_files/notes.md", "tmp_files"),
+        ("tmp/notes.md", "tmp"),
         ("tools/src.json", "tools/src.json"),
         ("src_files/notes.md", "src_files"),
     ],
@@ -119,7 +120,6 @@ def test_an_abbreviated_file_or_directory_name_is_rejected(path: str, named: str
     [
         "docs/guide.md",
         ".claude/rules/docs.md",
-        "tmp/SPEC.md",
         "docs/adrs/0001-use-db.md",
         "docs/designs/env/layout.png",
         "package-lock.json",

@@ -26,8 +26,8 @@ WORDS = """
     val=value var=variable vars=variables ver=version
 """
 ABBREVIATIONS = dict(pair.split("=") for pair in WORDS.split())
-# Outside tools choose these. "tmp" holds the planning files until issue #38 removes it.
-PATH_NAMES = {"docs", "tmp"}
+# Outside tools choose these.
+PATH_NAMES = {"docs"}
 # The maintainer chose this name for the folder that holds a package's code. A file may not have it.
 DIRECTORY_NAMES = {"src"}
 PYTHON_NAMES = {"tmp_path", "tmp_path_factory"}

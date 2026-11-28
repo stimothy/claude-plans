@@ -2,8 +2,7 @@
 
 ## Supported versions
 
-claude-plans has no release yet. Security fixes apply to the latest code on `master`. After the first release,
-they apply to the latest version only.
+Security fixes apply to the latest version only.
 
 ## Report a vulnerability
 
