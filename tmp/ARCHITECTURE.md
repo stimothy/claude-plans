@@ -19,7 +19,11 @@ to the limit of 10 files.
 
 ## Data
 
-The first migrations create these tables (18). Column details are left to the implementation.
+The first migrations create these tables (18). Each new table has an `id`, a generated UUID that is its primary
+key, and `created_at` and `updated_at`, in UTC with microsecond precision (42). Links between rows use `id`,
+while people and the command still use short names and entry numbers (43). The backend makes these values, and
+stores a time as text such as `2026-11-29T06:30:00.123456Z` (44). The other columns are left to the
+implementation.
 
 ```mermaid
 erDiagram
@@ -32,8 +36,8 @@ erDiagram
 - A project has a unique short name, used in commands and addresses, a title, a description, and optionally the
   path of its repository's main checkout, which no other project may have (40). A plan's short name is unique in
   its project.
-- An entry has its plan, number, type, summary, detail, who must answer (questions only), and UTC times. Plan
-  and number are unique together.
+- An entry has its plan, number, type, summary, detail, and who must answer (questions only). Plan and number
+  are unique together.
 - A link is of the kind `resolves` or `replaces`. Both entries are in one plan, and the target is older. Only a
   question can be resolved, and a question resolves nothing.
 - A decision can replace a decision or an assumption. An assumption can replace only an assumption, and a

@@ -47,3 +47,6 @@ A struck-through number was replaced or answered.
 | 2026-11-29 06:02 UTC | 39 | assumption | A decision can replace a decision or an assumption. An assumption replaces only an assumption, and a question only a question. |
 | 2026-11-29 06:02 UTC | 40 | assumption | No two projects can be matched to the same repository path. |
 | 2026-11-29 06:02 UTC | 41 | assumption | Each part of the digest is limited in length like a list, and says how to read the rest. |
+| 2026-11-29 06:30 UTC | 42 | decision | Every new table has an id column that is a generated UUID, and created_at and updated_at columns in UTC with microsecond precision. |
+| 2026-11-29 06:30 UTC | 43 | assumption | The id is each table's primary key and what rows link by. The command shows short names and entry numbers, not UUIDs, to save tokens. |
+| 2026-11-29 06:30 UTC | 44 | assumption | The backend makes ids and times, because SQLite and JavaScript dates stop at milliseconds. The migration tracking table stays unchanged. |
