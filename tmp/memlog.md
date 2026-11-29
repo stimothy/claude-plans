@@ -2,6 +2,8 @@
 
 A temporary file, removed when this plan's implementation ends. [SPEC.md](SPEC.md) says how to add rows.
 
+A struck-through number was replaced or answered.
+
 | Date and time | Number | Type | Summary |
 | --- | --- | --- | --- |
 | 2026-11-29 05:51 UTC | 1 | decision | The planning files are tmp/SPEC.md, PRODUCT.md, ARCHITECTURE.md, and memlog.md. They are committed, and are removed when this plan's implementation ends. |
@@ -40,3 +42,8 @@ A temporary file, removed when this plan's implementation ends. [SPEC.md](SPEC.m
 | 2026-11-29 05:51 UTC | 34 | question | For the user: should an entry record who wrote it, and from which branch or session? Recommended: not in this plan. |
 | 2026-11-29 05:51 UTC | 35 | question | For the user: the database will hold the only copy of the logs, but is backed up only before a migration. Should this plan add backups? Recommended: yes, one on each day that entries change. |
 | 2026-11-29 05:51 UTC | 36 | question | For Claude: how will tests hold the command's output to a token budget without a tokenizer service? Proposed: limits on the characters that each command prints. |
+| 2026-11-29 06:02 UTC | 37 | assumption | A log has a change number that every change raises. A session reads what was added, edited, withdrawn, or ended since the number it last saw. |
+| 2026-11-29 06:02 UTC | 38 | assumption | A question stays answered when the entry that resolved it is replaced, and opens again only when its answer is withdrawn. |
+| 2026-11-29 06:02 UTC | 39 | assumption | A decision can replace a decision or an assumption. An assumption replaces only an assumption, and a question only a question. |
+| 2026-11-29 06:02 UTC | 40 | assumption | No two projects can be matched to the same repository path. |
+| 2026-11-29 06:02 UTC | 41 | assumption | Each part of the digest is limited in length like a list, and says how to read the rest. |

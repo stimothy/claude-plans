@@ -30,13 +30,17 @@ erDiagram
 ```
 
 - A project has a unique short name, used in commands and addresses, a title, a description, and optionally the
-  path of its repository's main checkout. A plan's short name is unique in its project.
+  path of its repository's main checkout, which no other project may have (40). A plan's short name is unique in
+  its project.
 - An entry has its plan, number, type, summary, detail, who must answer (questions only), and UTC times. Plan
   and number are unique together.
 - A link is of the kind `resolves` or `replaces`. Both entries are in one plan, and the target is older. Only a
   question can be resolved, and a question resolves nothing.
-- States are worked out from links, not stored, so the two cannot disagree. For example, if the entry that
-  resolved a question is withdrawn, the question is open again.
+- A decision can replace a decision or an assumption. An assumption can replace only an assumption, and a
+  question only a question. Other pairs are refused (39).
+- States are worked out from links, not stored, so the two cannot disagree. A question stays answered when the
+  entry that resolved it is replaced, because the newer entry carries the answer. If it leaves something open,
+  that is a new question. If the answer is withdrawn instead, the question is open again (38).
 - Numbers are assigned and entries written in one transaction that holds the write lock (14).
 - Keeping earlier wording and withdrawn entries needs more columns or tables. Question 26 must be answered
   before the entry table's migration is written, because migrations only move forward.
@@ -56,8 +60,9 @@ REST, under `/api`. A project or plan is named by its short name, and an entry b
 - Today, a request that causes an error gets one general message. The new APIs must say what was wrong, such as
   an unknown plan or a link to a missing entry, without quoting entry text or logging the body.
 - The server filters and pages lists, so that the command does not fetch what it will not print.
-- Each plan has a change counter. The web page asks for it from time to time, and fetches entries only when it
-  moved (23). It stops asking while the page is hidden.
+- Each plan has a change counter, and each entry records its value when the entry last changed, was withdrawn,
+  or ended (37). The web page asks for the counter from time to time, and fetches only when it moved (23). It
+  stops asking while the page is hidden.
 
 ## Command
 
@@ -65,10 +70,9 @@ REST, under `/api`. A project or plan is named by its short name, and an entry b
   `health` does. The same rules for real data and outdated builds apply.
 - A project is found by comparing the main checkout of the current directory with the stored paths, which also
   works from a worktree. `--project` overrides this, and works outside Git (22).
-- The command prints each summary on one line, with control characters removed, so that an entry cannot imitate
-  other output.
+- The command removes control characters from the text it prints. A summary stays on one line, and lines of
+  detail are indented, so that an entry cannot imitate other output.
 - Batch input comes from standard input, which avoids shell quoting of long text.
-- Tests check each command's output against its budget (36).
 
 ## Web page
 

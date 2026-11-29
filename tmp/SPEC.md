@@ -49,8 +49,8 @@ Issues cite these identifiers, so an identifier is never reused.
   entries (8).
 - **C2** Output is compact text, with JSON on request. A write does not repeat what the caller sent (9, 19).
 - **C3** One call adds one or many entries, all or none (20).
-- **C4** A list can be narrowed by type, state, who must answer, text, and "after entry N", and is limited in
-  length. Cut output says how to read the rest (9).
+- **C4** A list can be narrowed by type, state, who must answer, text, and what changed since an earlier read.
+  A list and the digest are limited in length, and cut output says how to read the rest (9, 37, 41).
 - **C5** One call gives what Claude needs to resume a plan: the counts, the open questions, and the assumptions
   that still stand (7, 9).
 - **C6** Help is short and split by command group. An error is brief and says what to do next (9, 21).
@@ -79,11 +79,15 @@ Issues cite these identifiers, so an identifier is never reused.
   and each issue cites the requirements it delivers (3, 4).
 - Record each decision, assumption, and question that changes these files or fills a gap in them, but not every
   implementation choice. Add a table row with the time from `date -u`, the next number, and the type:
-  `decision`, `assumption`, or `question` (2).
+  `decision`, `assumption`, or `question` (2). Only what the user agreed is a `decision`. Claude's own choices,
+  including its answers to its own questions, are assumptions.
 - A question's summary starts with "For the user:" or "For Claude:".
 - A new row cites the entry that it resolves or replaces. Never edit an earlier row, except to strike through
   the number of an entry that is replaced or answered (12). Until the pull request that adds this file merges,
   its rows may still be corrected.
+- Until a branch merges, it may renumber its own rows and their citations, so that numbers already on `master`
+  keep theirs. Before `memlog.md` passes 300 lines, new rows go in `memlog-2.md`, with the same formatting
+  allowance.
 - When an answer changes a requirement, update the files in the same pull request as the new memlog row.
 
 ## Done when

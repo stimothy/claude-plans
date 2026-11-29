@@ -24,23 +24,23 @@ Read the part that covers what you are changing, and update it in the same PR wh
 
 ## Memlog plan
 
-While `tmp/` exists, it holds the specs for the memlog plan: projects and plans, each with a log of decisions,
-assumptions, and questions. None of it is built yet, so do not describe its commands or pages as existing.
-Before working on this plan, read the files that cover the work:
+While `tmp/` exists, it holds the specs for the memlog plan. They describe what is planned, so describe a command
+or page as existing only once the code has it. Before work on an issue in the Memlog milestone, a code change for
+projects, plans, or log entries, or any change under `tmp/`, read the files that cover the work:
 
 - [tmp/SPEC.md](tmp/SPEC.md): requirements, and under "How this plan runs", the rules for adding to the memlog.
 - [tmp/PRODUCT.md](tmp/PRODUCT.md): the user experience.
 - [tmp/ARCHITECTURE.md](tmp/ARCHITECTURE.md): how it is built.
-- [tmp/memlog.md](tmp/memlog.md): the log of decisions, assumptions, and questions. A struck-through number was
-  replaced or answered.
+- [tmp/memlog.md](tmp/memlog.md): the log of decisions, assumptions, and questions.
 
-Add a memlog row, following the rules in SPEC.md, whenever a decision, assumption, or question changes these
-files or fills a gap in them, but not for every implementation choice. Later sessions rely on the log to know
-what was agreed. Anything that cites an assumption or a "Recommended" answer is a proposal, not agreed, and an
-unanswered question is still open: do not act on either as settled.
+Add memlog rows as "How this plan runs" says whenever a decision, assumption, or question affects the plan.
+Claude's own choices are never recorded as a `decision`. Before building on, creating issues from, or writing
+as fact anything that rests on an assumption, a "Recommended" answer, or an open question, ask the user, and
+record the answer as a decision that resolves or replaces that entry.
 
 Where `tmp/` and `docs/` disagree, `docs/` describes what is built and `tmp/` what this plan will change. Ask
-the user when that does not settle it. The last PR of this plan removes `tmp/` and this section.
+the user when that does not settle it. The last PR of this plan removes `tmp/` and the tooling allowances, as
+"Done when" in `tmp/SPEC.md` says, and this section.
 
 ## Rules
 

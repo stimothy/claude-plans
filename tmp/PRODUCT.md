@@ -50,19 +50,24 @@ $ claude-plans log add --plan memlog --type question --for user "Can a plan be d
 7
 $ claude-plans log add --plan memlog --type decision --resolves 7 "Plans are archived, not deleted."
 8
-$ claude-plans log list --plan memlog --after 6
+$ claude-plans log list --plan memlog --since 6
 7 question answered:8 user Can a plan be deleted?
 8 decision standing Plans are archived, not deleted.
+change 8
 ```
+
+Each change to a log, including an edit or a withdrawal, raises its change number. `--since` lists every entry
+that was added, edited, withdrawn, or ended after that number (37).
 
 ### Using few tokens
 
 - Each listed entry is one line: number, type, state, who must answer, and summary. Times and detail appear only
   when asked for.
-- A list holds at most 50 entries unless asked for more, and ends by saying how to get the next ones.
+- A list, and each part of the digest, holds at most 50 entries unless asked for more, and ends by saying how
+  to get the next ones (41).
 - A summary has at most 300 characters, and detail at most 4,000.
 - Several entries are added in one call, as JSON lines on standard input. A refused batch names the bad line.
-- With the digest and `--after`, Claude need not read again what it has seen.
+- The digest gives the change number, and with `--since`, Claude need not read unchanged entries again.
 - Output has no banners, table borders, color codes, or success messages beyond the line that is needed.
 - A mistake prints the problem and the fix, not the whole help.
 
@@ -77,8 +82,8 @@ The first page becomes the list of projects. The color settings stay, reachable 
     assumptions. When nothing needs attention, it says so.
   - **History:** every entry in order, grouped by day, to follow how the plan grew. Entries that no longer stand
     are quieter, and say what ended them.
-- Filtering the history by type and state lists, for example, the decisions that stand.
-- Filters by type, state, and who must answer work together with a text search, and clear at once.
+- Filters by type, state, and who must answer work together with a text search, and clear at once. They can
+  list, for example, the decisions that stand.
 - An entry shows its number, type, state, summary, and time. Opening it shows its detail and links. Following a
   link moves to that entry.
 - Every project, plan, view, and entry has its own address, which survives a reload and can be given to Claude.
