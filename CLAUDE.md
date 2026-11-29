@@ -22,6 +22,26 @@ Read the part that covers what you are changing, and update it in the same PR wh
   [0002-development-and-repository.md](docs/designs/0002-development-and-repository.md) covers the repository.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how anyone makes a change.
 
+## Memlog plan
+
+While `tmp/` exists, it holds the specs for the memlog plan: projects and plans, each with a log of decisions,
+assumptions, and questions. None of it is built yet, so do not describe its commands or pages as existing.
+Before working on this plan, read the files that cover the work:
+
+- [tmp/SPEC.md](tmp/SPEC.md): requirements, and under "How this plan runs", the rules for adding to the memlog.
+- [tmp/PRODUCT.md](tmp/PRODUCT.md): the user experience.
+- [tmp/ARCHITECTURE.md](tmp/ARCHITECTURE.md): how it is built.
+- [tmp/memlog.md](tmp/memlog.md): the log of decisions, assumptions, and questions. A struck-through number was
+  replaced or answered.
+
+Add a memlog row, following the rules in SPEC.md, whenever a decision, assumption, or question changes these
+files or fills a gap in them, but not for every implementation choice. Later sessions rely on the log to know
+what was agreed. Anything that cites an assumption or a "Recommended" answer is a proposal, not agreed, and an
+unanswered question is still open: do not act on either as settled.
+
+Where `tmp/` and `docs/` disagree, `docs/` describes what is built and `tmp/` what this plan will change. Ask
+the user when that does not settle it. The last PR of this plan removes `tmp/` and this section.
+
 ## Rules
 
 The rules in `.claude/rules/` load on their own. These two load in every session:

@@ -26,8 +26,8 @@ WORDS = """
     val=value var=variable vars=variables ver=version
 """
 ABBREVIATIONS = dict(pair.split("=") for pair in WORDS.split())
-# Outside tools choose these.
-PATH_NAMES = {"docs"}
+# Outside tools choose these. "tmp" holds the memlog plan's files until its last pull request removes it.
+PATH_NAMES = {"docs", "tmp"}
 # The maintainer chose this name for the folder that holds a package's code. A file may not have it.
 DIRECTORY_NAMES = {"src"}
 PYTHON_NAMES = {"tmp_path", "tmp_path_factory"}
