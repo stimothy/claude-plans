@@ -39,8 +39,8 @@ as fact anything that rests on an assumption, a "Recommended" answer, or an open
 record the answer as a decision that resolves or replaces that entry.
 
 Where `tmp/` and `docs/` disagree, `docs/` describes what is built and `tmp/` what this plan will change. Ask
-the user when that does not settle it. The last PR of this plan removes `tmp/` and the tooling allowances, as
-"Done when" in `tmp/SPEC.md` says, and this section.
+the user when that does not settle it. The last PR of this plan removes `tmp/` and this section; "Done when" in
+`tmp/SPEC.md` says what else it needs.
 
 ## Rules
 

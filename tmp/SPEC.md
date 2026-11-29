@@ -87,12 +87,12 @@ Issues cite these identifiers, so an identifier is never reused.
   the number of an entry that is replaced or answered (12). Until the pull request that adds this file merges,
   its rows may still be corrected.
 - Until a branch merges, it may renumber its own rows and their citations, so that numbers already on `master`
-  keep theirs. Before `memlog.md` passes 300 lines, new rows go in `memlog-2.md`, with the same formatting
-  allowance.
+  keep theirs.
 - When an answer changes a requirement, update the files in the same pull request as the new memlog row.
 
 ## Done when
 
 - Every requirement above is met, and every question is answered or moved to a later plan.
 - The README, design documents, and rules describe what was built.
-- The last pull request of this plan removes `tmp/` and the tooling allowances made for it (1).
+- The last pull request of this plan removes `tmp/` (1). The exemption for planning files stays for later plans
+  (50).

@@ -54,3 +54,5 @@ A struck-through number was replaced or answered.
 | 2026-11-29 06:37 UTC | 46 | assumption | A plan covers at least one project. Its entries are numbered from 1, and a number is never reused. |
 | 2026-11-29 06:37 UTC | 47 | assumption | A plan's short name is unique in the studio, so naming it needs no project. Projects can be added to a plan, or removed unless it is the last. |
 | 2026-11-29 06:37 UTC | 48 | question | For the user: should an entry say which of its plan's projects it concerns? Recommended: not in this plan. |
+| 2026-11-29 06:40 UTC | 49 | decision | The temporary files in tmp/ are not held to the repository's size or lint rules, because they go away after implementation. |
+| 2026-11-29 06:40 UTC | 50 | assumption | Only Markdown in the top-level tmp/ is exempt, so code there is still checked. The exemption stays for later plans, and the secret scan still covers these files. |

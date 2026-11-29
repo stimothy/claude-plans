@@ -149,6 +149,11 @@ Besides general-purpose formatters and linters, the lint step runs the repositor
 turn checks off and tests that are skipped. ESLint applies the matching rules to JavaScript and TypeScript, and
 jscpd finds copied code. These rules recognize common forms, so review is still needed.
 
+Markdown files in the top-level `tmp/` directory are a plan's temporary documents, which the plan's last pull
+request removes. Their length and layout are not worth maintaining, so the format check, the Markdown lint, the
+structure rules, and the pull request's size limit pass over them. Only Markdown is exempt, so that code cannot
+get past these checks there.
+
 The Pull request workflow runs `scripts/pull_request`, which checks the branch name, title, description, linked
 issue, size, and version of a pull request. It is separate from CI so that editing a title or changing a label
 can run it again without repeating the other jobs. It needs only Python's standard library, so it installs

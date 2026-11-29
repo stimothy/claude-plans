@@ -1,9 +1,3 @@
 {
-  "printWidth": 120,
-  "overrides": [
-    {
-      "files": "tmp/memlog.md",
-      "options": { "proseWrap": "never" }
-    }
-  ]
+  "printWidth": 120
 }

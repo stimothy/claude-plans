@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts.guard.repository import Git, run_git
 from scripts.report import report
-from scripts.standards.layout import layout_problems
+from scripts.standards.layout import is_planning_file, layout_problems
 from scripts.standards.names import name_problems
 from scripts.standards.suppressions import suppression_problems
 
@@ -25,7 +25,8 @@ def main(root: Path, git: Git) -> int:
         print(f"Git could not list the files in {root}.", file=sys.stderr)
         return 1
     names = sorted({name for name in listed.split("\0") if name})
-    files = {name: _text(root / name) for name in names if (root / name).is_file()}
+    checked = [name for name in names if not is_planning_file(name) and (root / name).is_file()]
+    files = {name: _text(root / name) for name in checked}
     problems = layout_problems(files) + name_problems(files)
     for name, content in files.items():
         problems.extend(suppression_problems(name, content or ""))

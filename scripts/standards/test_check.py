@@ -29,6 +29,31 @@ def test_a_repository_without_problems_passes(tmp_path: Path, capsys: pytest.Cap
     assert capsys.readouterr().err == ""
 
 
+def test_markdown_planning_files_break_no_rule(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Check that Markdown in the top-level tmp directory has no limit on its size, number, or names."""
+    plans: dict[str, bytes] = {f"tmp/plan-{number}.md": b"" for number in range(11)}
+    plans["tmp/utils.md"] = b"line\n" * 301
+    root = repository(tmp_path, plans)
+
+    status = main(root, run_git)
+
+    assert status == 0
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize("name", ["tmp/utils.py", "source/tmp/utils.md"])
+def test_only_top_level_planning_markdown_is_exempt(
+    tmp_path: Path, name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Check that code in tmp, and a nested directory named tmp, are still checked."""
+    root = repository(tmp_path, {name: b""})
+
+    status = main(root, run_git)
+
+    assert status == 1
+    assert "is a catch-all name" in capsys.readouterr().err
+
+
 def test_every_problem_is_listed(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Check that every problem is listed."""
     root = repository(tmp_path, {"source/utils.py": b"env = 1  # noqa\n"})
