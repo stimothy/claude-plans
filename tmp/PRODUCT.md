@@ -101,8 +101,8 @@ files, what an ended entry looks like, and the link kinds `resolves` and `replac
 
 ### The problem
 
-In `tmp/memlog.md`, a struck-through number marks an entry that was replaced or answered. The user accepted that
-while the log is a Markdown file (52), but how the web page should show it is not decided. Strikethrough does not
+In `tmp/memlog.md`, a struck-through number and type mark an entry that was replaced or answered. The user accepted
+that while the log is a Markdown file (54), but how the web page should show it is not decided. Strikethrough does not
 say what happened, and it reads as rejection. For example, entries 11 and 12 are struck through because the user
 approved them.
 

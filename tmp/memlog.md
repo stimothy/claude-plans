@@ -2,7 +2,7 @@
 
 A temporary file, removed when this plan's implementation ends. [SPEC.md](SPEC.md) says how to add rows.
 
-A struck-through number was replaced or answered.
+An entry whose number and type are struck through was replaced or answered.
 
 | Date and time | Number | Type | Summary |
 | --- | --- | --- | --- |
@@ -16,9 +16,9 @@ A struck-through number was replaced or answered.
 | 2026-11-29 05:51 UTC | 8 | decision | The backend stores the logs, and the claude-plans command creates, reads, updates, and deletes them through the backend. Claude is meant to use it. |
 | 2026-11-29 05:51 UTC | 9 | decision | The command must use few tokens, because Claude calls it many times. |
 | 2026-11-29 05:51 UTC | 10 | decision | The web page shows the logs in a way that is easy to review, not cumbersome or messy. |
-| 2026-11-29 05:51 UTC | ~~11~~ | assumption | The new milestone is named Memlog, and issue #72 covers these planning files. |
-| 2026-11-29 05:51 UTC | ~~12~~ | assumption | Memlog numbers are plain integers without padding. A replaced or answered entry has its number struck through, and the newer entry cites it. |
-| 2026-11-29 05:51 UTC | ~~13~~ | assumption | A plan belongs to one project and owns one log. Entries are numbered from 1 within the plan, and a number is never reused. |
+| 2026-11-29 05:51 UTC | ~~11~~ | ~~assumption~~ | The new milestone is named Memlog, and issue #72 covers these planning files. |
+| 2026-11-29 05:51 UTC | ~~12~~ | ~~assumption~~ | Memlog numbers are plain integers without padding. A replaced or answered entry has its number struck through, and the newer entry cites it. |
+| 2026-11-29 05:51 UTC | ~~13~~ | ~~assumption~~ | A plan belongs to one project and owns one log. Entries are numbered from 1 within the plan, and a number is never reused. |
 | 2026-11-29 05:51 UTC | 14 | assumption | The backend assigns each entry's number and UTC time, so sessions that write at once cannot collide. |
 | 2026-11-29 05:51 UTC | 15 | assumption | An entry has a type, a one-line summary, and optional detail. A question also names who must answer it: the user or Claude. |
 | 2026-11-29 05:51 UTC | 16 | assumption | Links between entries are data, not text. An entry can resolve a question or replace an entry, and each entry's state follows from those links. |
@@ -57,5 +57,6 @@ A struck-through number was replaced or answered.
 | 2026-11-29 06:40 UTC | 49 | decision | The temporary files in tmp/ are not held to the repository's size or lint rules, because they go away after implementation. |
 | 2026-11-29 06:40 UTC | 50 | assumption | Only Markdown in the top-level tmp/ is exempt, so code there is still checked. The exemption stays for later plans, and the secret scan still covers these files. |
 | 2026-11-29 06:49 UTC | 51 | decision | The milestone is named Memlog, and issue #72 covers the planning files. Replaces 11, which the user confirmed. |
-| 2026-11-29 06:49 UTC | 52 | decision | In tmp/, memlog numbers are plain integers, and a replaced or answered entry has its number struck through and is cited by the newer one. Replaces 12, which the user confirmed. |
+| 2026-11-29 06:49 UTC | ~~52~~ | ~~decision~~ | In tmp/, memlog numbers are plain integers, and a replaced or answered entry has its number struck through and is cited by the newer one. Replaces 12, which the user confirmed. |
 | 2026-11-29 06:49 UTC | 53 | question | For the user: how does the web page show that an entry no longer stands, and do links tell a confirmed assumption from an overturned one? Kept open; [PRODUCT.md](PRODUCT.md) has the discussion and Claude's proposal. |
+| 2026-11-29 06:54 UTC | 54 | decision | In tmp/, memlog numbers are plain integers. A replaced or answered entry has both its number and its type struck through, because a number alone is hard to see, and the newer entry cites it. Replaces 52. |
