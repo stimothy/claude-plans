@@ -18,7 +18,7 @@ A struck-through number was replaced or answered.
 | 2026-11-29 05:51 UTC | 10 | decision | The web page shows the logs in a way that is easy to review, not cumbersome or messy. |
 | 2026-11-29 05:51 UTC | 11 | assumption | The new milestone is named Memlog, and issue #72 covers these planning files. |
 | 2026-11-29 05:51 UTC | 12 | assumption | Memlog numbers are plain integers without padding. A replaced or answered entry has its number struck through, and the newer entry cites it. |
-| 2026-11-29 05:51 UTC | 13 | assumption | A plan belongs to one project and owns one log. Entries are numbered from 1 within the plan, and a number is never reused. |
+| 2026-11-29 05:51 UTC | ~~13~~ | assumption | A plan belongs to one project and owns one log. Entries are numbered from 1 within the plan, and a number is never reused. |
 | 2026-11-29 05:51 UTC | 14 | assumption | The backend assigns each entry's number and UTC time, so sessions that write at once cannot collide. |
 | 2026-11-29 05:51 UTC | 15 | assumption | An entry has a type, a one-line summary, and optional detail. A question also names who must answer it: the user or Claude. |
 | 2026-11-29 05:51 UTC | 16 | assumption | Links between entries are data, not text. An entry can resolve a question or replace an entry, and each entry's state follows from those links. |
@@ -50,3 +50,7 @@ A struck-through number was replaced or answered.
 | 2026-11-29 06:30 UTC | 42 | decision | Every new table has an id column that is a generated UUID, and created_at and updated_at columns in UTC with microsecond precision. |
 | 2026-11-29 06:30 UTC | 43 | assumption | The id is each table's primary key and what rows link by. The command shows short names and entry numbers, not UUIDs, to save tokens. |
 | 2026-11-29 06:30 UTC | 44 | assumption | The backend makes ids and times, because SQLite and JavaScript dates stop at milliseconds. The migration tracking table stays unchanged. |
+| 2026-11-29 06:37 UTC | 45 | decision | A plan can cross several projects. A log belongs to one plan and is never shared between plans. Replaces 13. |
+| 2026-11-29 06:37 UTC | 46 | assumption | A plan covers at least one project. Its entries are numbered from 1, and a number is never reused. |
+| 2026-11-29 06:37 UTC | 47 | assumption | A plan's short name is unique in the studio, so naming it needs no project. Projects can be added to a plan, or removed unless it is the last. |
+| 2026-11-29 06:37 UTC | 48 | question | For the user: should an entry say which of its plan's projects it concerns? Recommended: not in this plan. |

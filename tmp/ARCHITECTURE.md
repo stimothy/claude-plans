@@ -27,15 +27,16 @@ implementation.
 
 ```mermaid
 erDiagram
-    project ||--o{ plan : has
+    project ||--o{ project_plan : "is covered by"
+    plan ||--|{ project_plan : covers
     plan ||--o{ entry : logs
     entry ||--o{ entry_link : "links from"
     entry ||--o{ entry_link : "linked to by"
 ```
 
 - A project has a unique short name, used in commands and addresses, a title, a description, and optionally the
-  path of its repository's main checkout, which no other project may have (40). A plan's short name is unique in
-  its project.
+  path of its repository's main checkout, which no other project may have (40).
+- A plan's short name is unique in the studio. It covers at least one project (46, 47).
 - An entry has its plan, number, type, summary, detail, and who must answer (questions only). Plan and number
   are unique together.
 - A link is of the kind `resolves` or `replaces`. Both entries are in one plan, and the target is older. Only a
@@ -51,14 +52,15 @@ erDiagram
 
 ## API
 
-REST, under `/api`. A project or plan is named by its short name, and an entry by its number.
+REST, under `/api`. A project or plan is named by its short name, and an entry by its number. A plan's path
+names no project, since it may cover several (47).
 
-| Path                                                 | Use                                    |
-| ---------------------------------------------------- | -------------------------------------- |
-| `/api/projects` and `/api/projects/{project}`        | Create, list, read, and change         |
-| `/api/projects/{project}/plans` and `…/plans/{plan}` | The same for plans, with their counts  |
-| `…/plans/{plan}/entries`                             | Add one or many, and list with filters |
-| `…/plans/{plan}/entries/{number}`                    | Read, update, and delete               |
+| Path                                          | Use                                    |
+| --------------------------------------------- | -------------------------------------- |
+| `/api/projects` and `/api/projects/{project}` | Create, list, read, and change         |
+| `/api/plans` and `/api/plans/{plan}`          | The same for plans, with their counts  |
+| `…/plans/{plan}/entries`                      | Add one or many, and list with filters |
+| `…/plans/{plan}/entries/{number}`             | Read, update, and delete               |
 
 - Request and response bodies are checked against the `domain` schemas, which limit text and batch size.
 - Today, a request that causes an error gets one general message. The new APIs must say what was wrong, such as

@@ -12,7 +12,7 @@ proposal. Command names and output show the intended shape, not final wording.
 
 ## A plan's life
 
-1. Claude creates the project, once for each repository, and then a plan for a piece of work.
+1. Claude creates a project once for each repository, then a plan for a piece of work in one or more of them.
 2. While working, Claude adds entries: decisions as they are made, assumptions when it goes on without an
    answer, and questions when something must still be answered.
 3. The user opens the plan's page and reviews what needs attention.
@@ -36,14 +36,15 @@ The new commands join `install`, `start`, `stop`, and `health`. The name `log` i
 | Command                               | What Claude gets                                             |
 | ------------------------------------- | ------------------------------------------------------------ |
 | `project add`, `list`, `show`, `edit` | Projects                                                     |
-| `plan add`, `list`, `edit`            | The plans in a project                                       |
+| `plan add`, `list`, `edit`            | Plans, and which projects each one covers (45, 47)           |
 | `plan show`                           | The digest: counts, open questions, and standing assumptions |
 | `log add`                             | The numbers of the new entries                               |
 | `log list`                            | One line for each matching entry                             |
 | `log show <number>…`                  | Whole entries, with their detail and links                   |
 | `log edit`, `log delete`              | A change to an entry. What history keeps is open (26)        |
 
-An example, run inside a repository that has a project:
+Inside a project's repository, a new plan covers that project, and `plan list` shows the plans that cover it.
+For example:
 
 ```console
 $ claude-plans log add --plan memlog --type question --for user "Can a plan be deleted?"
@@ -75,8 +76,8 @@ that was added, edited, withdrawn, or ended after that number (37).
 
 The first page becomes the list of projects. The color settings stay, reachable from every page.
 
-- **Projects:** each project and its plans, with the number of open questions and standing assumptions, and when
-  each plan last changed.
+- **Projects:** each project and its plans, with their open questions, standing assumptions, and last change.
+  A shared plan shows under each of its projects.
 - **A plan** has two views:
   - **Review**, shown first: open questions for the user, then open questions for Claude, then standing
     assumptions. When nothing needs attention, it says so.
@@ -92,8 +93,3 @@ The first page becomes the list of projects. The color settings stay, reachable 
 - Types and states are shown in words, never by color alone. The pages work with a keyboard and in a narrow
   window.
 - If the server stops, the page says that what it shows may be out of date.
-
-## Out of scope
-
-Comments, notifications, search across projects, accounts, and hosting. Writing to a log from the web page is
-also out if question 29 is answered as recommended.

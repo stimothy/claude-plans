@@ -15,12 +15,13 @@ and what is still open. Claude keeps the log while it works, and the user review
 
 In scope:
 
-- Projects, and the plans in each (5).
+- Projects, and plans that each cover one or more of them (5, 45).
 - A log of entries for each plan (6).
 - Storage in the backend, and commands that work through it (8).
 - Web pages to review projects, plans, and logs (10).
 
-Out of scope: comments, Claude watching for them, plan content other than the log, login, and hosting (25).
+Out of scope: comments, Claude watching for them, plan content other than the log (25), notifications, search
+across projects, accounts and login, and hosting.
 
 ## Requirements
 
@@ -29,14 +30,14 @@ Issues cite these identifiers, so an identifier is never reused.
 ### Projects and plans
 
 - **P1** The command creates, lists, shows, and changes projects and plans (5, 8).
-- **P2** A plan belongs to one project and owns one log (13).
+- **P2** A plan covers one or more projects. It owns one log, which no other plan shares (45, 46).
 - **P3** A project can be matched to a Git repository, so that commands run there need not name it (22).
 - **P4** What happens to an unwanted project or plan, and which states a plan has, are open (27, 33).
 
 ### The log
 
 - **L1** An entry is a decision, an assumption, or a question (6).
-- **L2** The backend gives each entry the next number in its plan, and the UTC time (13, 14).
+- **L2** The backend gives each entry the next number in its plan, and the UTC time (14, 46).
 - **L3** An entry has a one-line summary and optional detail. A question names who must answer it: the user or
   Claude (6, 15).
 - **L4** An entry can resolve questions and replace entries of its plan. Whether an entry still stands, and what
