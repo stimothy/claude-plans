@@ -34,9 +34,9 @@ projects, plans, or log entries, or any change under `tmp/`, read the files that
 - [tmp/memlog.md](tmp/memlog.md): the log of decisions, assumptions, and questions.
 
 Add memlog rows as "How this plan runs" says whenever a decision, assumption, or question affects the plan.
-Claude's own choices are never recorded as a `decision`. Before building on, creating issues from, or writing
-as fact anything that rests on an assumption, a "Recommended" answer, or an open question, ask the user, and
-record the answer as a decision that resolves or replaces that entry.
+Claude records its own choice as a `decision` only when the user asked it to decide. Before building on, creating
+issues from, or writing as fact anything that rests on an assumption, a "Recommended" answer, or an open
+question, ask the user, and record the answer as a decision that resolves or replaces that entry.
 
 Where `tmp/` and `docs/` disagree, `docs/` describes what is built and `tmp/` what this plan will change. Ask
 the user when that does not settle it. The last PR of this plan removes `tmp/` and this section; "Done when" in
