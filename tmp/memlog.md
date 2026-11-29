@@ -58,4 +58,4 @@ A struck-through number was replaced or answered.
 | 2026-11-29 06:40 UTC | 50 | assumption | Only Markdown in the top-level tmp/ is exempt, so code there is still checked. The exemption stays for later plans, and the secret scan still covers these files. |
 | 2026-11-29 06:49 UTC | 51 | decision | The milestone is named Memlog, and issue #72 covers the planning files. Replaces 11, which the user confirmed. |
 | 2026-11-29 06:49 UTC | 52 | decision | In tmp/, memlog numbers are plain integers, and a replaced or answered entry has its number struck through and is cited by the newer one. Replaces 12, which the user confirmed. |
-| 2026-11-29 06:49 UTC | 53 | question | For the user: how does the web page show that an entry no longer stands? Recommended: say what ended it in words with a link, keep its text readable, and tell a confirmed assumption apart from an overturned one. |
+| 2026-11-29 06:49 UTC | 53 | question | For the user: how does the web page show that an entry no longer stands, and do links tell a confirmed assumption from an overturned one? Kept open; [PRODUCT.md](PRODUCT.md) has the discussion and Claude's proposal. |

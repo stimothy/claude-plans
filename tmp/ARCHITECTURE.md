@@ -41,6 +41,8 @@ erDiagram
   are unique together.
 - A link is of the kind `resolves` or `replaces`. Both entries are in one plan, and the target is older. Only a
   question can be resolved, and a question resolves nothing.
+- Question 53 may add `confirms` and `overturns` links, and must be answered before the link table's migration
+  is written.
 - A decision can replace a decision or an assumption. An assumption can replace only an assumption, and a
   question only a question. Other pairs are refused (39).
 - States are worked out from links, not stored, so the two cannot disagree. A question stays answered when the

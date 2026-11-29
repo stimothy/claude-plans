@@ -93,3 +93,55 @@ The first page becomes the list of projects. The color settings stay, reachable 
 - Types and states are shown in words, never by color alone. The pages work with a keyboard and in a narrow
   window.
 - If the server stops, the page says that what it shows may be out of date.
+
+## Open question: entries that no longer stand (53)
+
+Nothing in this section is agreed. It keeps the discussion until the user answers question 53. Elsewhere in these
+files, what an ended entry looks like, and the link kinds `resolves` and `replaces`, may change with the answer.
+
+### The problem
+
+In `tmp/memlog.md`, a struck-through number marks an entry that was replaced or answered. The user accepted that
+while the log is a Markdown file (52), but how the web page should show it is not decided. Strikethrough does not
+say what happened, and it reads as rejection. For example, entries 11 and 12 are struck through because the user
+approved them.
+
+### Claude's proposal
+
+- **Say what ended an entry, in words, with a link:** `Answered by #8`, `Confirmed by #51`, `Overturned by #45`,
+  `Withdrawn`, or `Replaced by #N` for any other replacement. Do not strike through its text, and keep it
+  readable, meeting WCAG AA.
+- **Keep Review focused:** it shows only open questions and standing assumptions, so ended entries do not appear.
+- **Keep History compact:** ended entries stay in order as quieter single lines that can be expanded, and one
+  control hides them all.
+- **Tell the story from the newer entry:** it names what it ended, and can show the earlier wording in place.
+
+```text
+History                                  [x] Show entries that no longer stand
+
+ #12  Assumption   Memlog numbers are plain integers…    Confirmed by #52
+ #13  Assumption   A plan belongs to one project…        Overturned by #45
+ #45  Decision     A plan can cross several projects…
+      > Overturns #13
+ #52  Decision     In tmp/, memlog numbers are plain…
+      > Confirms #12
+```
+
+### What it would change
+
+With only `resolves` and `replaces`, the studio cannot tell a confirmed assumption from an overturned one. The
+proposal adds two kinds of link: `confirms`, where the user agrees with an assumption, and `overturns`, where the
+user decides otherwise. `replaces` would remain for other updates.
+
+It would also let the studio count how often Claude's assumptions were right, such as "9 confirmed, 2 overturned,
+14 standing". That shows whether Claude should ask more often. The counts are an idea, not a requirement. For
+Claude, the cost is only a different option when it adds an entry.
+
+### When it must be answered
+
+Before the link table's migration and the plan's views are built. Kinds could be added later, but links already
+saved as `replaces` would not say whether they confirmed or overturned.
+
+### Not yet explored
+
+A clickable mockup of both views was offered, to compare layouts before the requirements are final.
