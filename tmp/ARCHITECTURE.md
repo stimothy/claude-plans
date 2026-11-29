@@ -58,9 +58,9 @@ erDiagram
 
 - States are worked out from links, not stored, so the two cannot disagree. A question stays answered even when
   its answer is replaced. Reopening it is a new open question that replaces the answer (78).
-- Nothing deletes an entry. An edit adds a `replaces` link from a newer entry to an older one, such as when the
-  newer one was added without it, and updates `updated_at` (67). Whether an edit may change wording is open
-  (94). It must be answered before entry editing is built, since keeping old wording needs storage.
+- Nothing deletes an entry or changes its wording (67, 99). An edit either adds a `replaces` link from a newer
+  entry to an older one, such as when the newer one was added without it, or marks an assumption reviewed. It
+  updates `updated_at` (101). How the mark is stored is left to the implementation.
 - Only a project with no plans, or a plan with no entries, can be deleted (68, 91).
 - Numbers are assigned and entries written in one transaction that holds the write lock (55).
 
@@ -81,7 +81,7 @@ REST, under `/api`. Paths name things by id (82, 92). A plan's path names no pro
   an unknown plan or a link to a missing entry, without quoting entry text or logging the body.
 - The server filters and pages lists, so that the command does not fetch what it will not print.
 - Each plan has a change number that every addition or edit raises, and each entry records its value when the
-  entry was last added, edited, or ended (37).
+  entry was last added, edited, or ended (102).
 
 ## Events
 
@@ -122,5 +122,6 @@ REST, under `/api`. Paths name things by id (82, 92). A plan's path names no pro
 ## Documents to update
 
 The README, `0001-architecture.md` (including "Where it is heading"), and the document index change with the
-code they describe, and use the name Plan Studio (89). Never deleting entries may need an architecture decision
+code they describe. They and the repository's instructions explain that Plan Studio, the name that the web page
+shows, and claude-plans mean the same thing (100). Never deleting entries may need an architecture decision
 record.

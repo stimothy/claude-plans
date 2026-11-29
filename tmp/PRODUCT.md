@@ -26,7 +26,7 @@ The plan moves through planning, implementing, and done, and can be archived (74
 | Type       | Meaning                              | While it stands                                                  |
 | ---------- | ------------------------------------ | ---------------------------------------------------------------- |
 | Decision   | Something settled                    | It holds until another entry replaces it                         |
-| Assumption | What was chosen in order to go on    | It may stay one, unless the user confirms or changes it (59)     |
+| Assumption | What was chosen in order to go on    | It may stay one, reviewed or not, until something replaces it    |
 | Question   | Something that still needs answering | It is open until a decision or assumption resolves it (58)       |
 
 - Every entry records who made it, the user or Claude. A decision that the user asks Claude to make is Claude's
@@ -35,6 +35,7 @@ The plan moves through planning, implementing, and done, and can be archived (74
   that ended it (57).
 - Nothing is deleted. To remove something, an entry states the removal or a counter decision, and replaces the
   old one (67).
+- An assumption that the user leaves as it is can be marked reviewed. It still stands (59, 101).
 - To reopen an answered question, a new open question replaces its answer. The first question stays answered
   (78).
 
@@ -51,7 +52,7 @@ The new commands join `install`, `start`, `stop`, and `health`.
 | `log add`                             | The ids and numbers of the new entries                       |
 | `log list`                            | One line for each matching entry                             |
 | `log show <id>…`                      | Whole entries, with their detail and links                   |
-| `log edit <id>`                       | A mark that an entry is replaced. There is no `log delete`   |
+| `log edit <id>`                       | A mark, replaced or reviewed. There is no `log delete`       |
 
 Inside a project's repository, a new plan covers that project, and `plan list` shows the plans that cover it.
 Claude passes ids, and each result also shows the number or name that the user would say (82, 92). In this
@@ -69,7 +70,7 @@ change 8
 ```
 
 Each addition or edit raises the log's change number. `--since` lists every entry that was added, edited, or
-ended after that number (37). It does not show a log as it was earlier (97).
+ended after that number. It does not show a log as it was earlier (102).
 
 ### Using few tokens
 
@@ -83,7 +84,8 @@ ended after that number (37). It does not show a log as it was earlier (97).
 - The digest gives the change number, and with `--since`, Claude need not read unchanged entries again.
 - Output has no banners, table borders, color codes, or success messages beyond the line that is needed.
 - A mistake prints the problem and the fix, not the whole help.
-- A UUID is 36 characters on each line. Whether a shorter form is also allowed is open (98).
+- A UUID is 36 characters on each line. Full ids come first, and their cost is measured before any shorter form
+  is considered (103).
 
 ### The Claude skill
 
@@ -100,8 +102,7 @@ only thing the page changes (70).
   change. A shared plan shows under each of its projects. Archived ones are out of the way, but can be shown.
 - **A plan** has two views:
   - **Review**, shown first: open questions for the user, then open questions for Claude, then standing
-    assumptions. When nothing needs attention, it says so. How an assumption that the user leaves as it is stops
-    asking for attention is open (96).
+    assumptions that are not marked reviewed. When nothing needs attention, it says so (101).
   - **History:** every entry in order, grouped by day, to follow how the plan grew.
 - Filters by type, state, maker, and who must answer work together with a text search, and clear at once. They
   can list, for example, the decisions that stand.

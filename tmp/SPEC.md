@@ -23,7 +23,7 @@ In scope:
 - A Claude skill for using the command (71).
 
 Out of scope: comments and Claude watching for them, plan content other than the log (66), changing logs from
-the web page for now (70), deleting entries (67), exporting a log (73), more backups (76), moving this plan's
+the web page for now (70), deleting entries (67), exporting a log (73), viewing a log as it was earlier (102), more backups (76), moving this plan's
 memlog into the studio (72), recording branches, sessions (75), or an entry's project (87), notifications, search
 across projects, accounts and login, and hosting.
 
@@ -33,7 +33,8 @@ Issues cite these identifiers, so an identifier is never reused.
 
 ### Name
 
-- **N1** The application is shown as Plan Studio (89). Whether anything else is renamed is open (95).
+- **N1** The web page shows the name Plan Studio. The command, packages, and data directory keep their names, and
+  the repository and its instructions explain that both names mean the same thing (89, 100).
 
 ### Projects and plans
 
@@ -54,8 +55,9 @@ Issues cite these identifiers, so an identifier is never reused.
 - **L4** An entry can resolve questions, and replace entries of its plan of any type. Whether an entry still
   stands, and what ended it, follows from these links (57, 58, 79).
 - **L5** Entries are never deleted. Removing one means adding an entry that states its removal or a counter
-  decision. An edit can mark an entry replaced (67). Whether an edit may change wording is open (94).
-- **L6** A question must be answered by the user or Claude. An assumption may stay an assumption (59, 96).
+  decision (67). An edit never changes wording. It only marks an entry replaced or reviewed (99, 101).
+- **L6** A question must be answered by the user or Claude. An assumption may stay an assumption, and can be
+  marked reviewed so that it stops asking for attention (59, 101).
 - **L7** An answered question stays answered. A new open question can override the answer, and the chain of links
   leads to the current state (78).
 
@@ -66,19 +68,20 @@ Issues cite these identifiers, so an identifier is never reused.
 - **C2** Output is compact text, with JSON on request. A write does not repeat what the caller knows (9, 61).
 - **C3** One call adds one or many entries, all or none (62).
 - **C4** A list can be narrowed by type, state, maker, who must answer, text, and what changed since an earlier
-  read. A list and the digest are limited in length, and cut output says how to read the rest (9, 37, 81).
+  read. A list and the digest are limited in length, and cut output says how to read the rest (9, 81, 102).
 - **C5** One call gives what Claude needs to resume a plan: the counts, the open questions, and the assumptions
   that still stand (7, 9).
 - **C6** Help is short and split by command group. An error is brief and says what to do next (9, 63).
 - **C7** Tests hold each command's output to limits on characters. Claude can ask for more (9, 77).
-- **C8** Claude works with ids. Names and entry numbers are shown as references for people (82, 92).
+- **C8** Claude works with full ids, whose token cost is measured. Names and entry numbers are shown as
+  references for people (82, 92, 103).
 - **C9** The command group for entries is `log` (69).
 
 ### The web page
 
 - **W1** The page lists projects and their plans, with what needs attention in each (10).
-- **W2** A plan's page shows first what needs attention: open questions, then assumptions that still stand
-  (7, 10).
+- **W2** A plan's page shows first what needs attention: open questions, then standing assumptions that are not
+  marked reviewed (7, 10, 101).
 - **W3** It also shows the whole log in order, so the user can see how the plan grew (7).
 - **W4** The log can be narrowed and searched, and each entry leads to the entries it is linked to (10, 57). How
   an entry that no longer stands looks is open (53).

@@ -42,7 +42,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 05:51 UTC | ~~34~~ | ~~question~~ | For the user: should an entry record who wrote it, and from which branch or session? Recommended: not in this plan. |
 | 2026-11-29 05:51 UTC | ~~35~~ | ~~question~~ | For the user: the database will hold the only copy of the logs, but is backed up only before a migration. Should this plan add backups? Recommended: yes, one on each day that entries change. |
 | 2026-11-29 05:51 UTC | ~~36~~ | ~~question~~ | For Claude: how will tests hold the command's output to a token budget without a tokenizer service? Proposed: limits on the characters that each command prints. |
-| 2026-11-29 06:02 UTC | 37 | assumption | A log has a change number that every change raises. A session reads what was added, edited, withdrawn, or ended since the number it last saw. |
+| 2026-11-29 06:02 UTC | ~~37~~ | ~~assumption~~ | A log has a change number that every change raises. A session reads what was added, edited, withdrawn, or ended since the number it last saw. |
 | 2026-11-29 06:02 UTC | ~~38~~ | ~~assumption~~ | A question stays answered when the entry that resolved it is replaced, and opens again only when its answer is withdrawn. |
 | 2026-11-29 06:02 UTC | ~~39~~ | ~~assumption~~ | A decision can replace a decision or an assumption. An assumption replaces only an assumption, and a question only a question. |
 | 2026-11-29 06:02 UTC | ~~40~~ | ~~assumption~~ | No two projects can be matched to the same repository path. |
@@ -99,8 +99,13 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:29 UTC | 91 | assumption | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. |
 | 2026-11-29 07:29 UTC | 92 | assumption | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. |
 | 2026-11-29 07:29 UTC | 93 | assumption | Every type records who made it. For a question, that is who raised it, which is separate from who must answer. |
-| 2026-11-29 07:29 UTC | 94 | question | For the user: may an edit change an entry's wording? Recommended: no. An edit only marks an entry replaced, and a wording change is a new entry, so history is never lost. |
-| 2026-11-29 07:29 UTC | 95 | question | For the user: does the name Plan Studio also rename the claude-plans command, packages, and data directory? Recommended: no, only the name that people see. |
-| 2026-11-29 07:29 UTC | 96 | question | For the user: how does an assumption that the user leaves as it is stop asking for attention? Recommended: an edit marks it reviewed, and it stays a standing assumption. |
-| 2026-11-29 07:29 UTC | 97 | question | For the user: should the change number of 37 grow into versions, to view a log as it was at an earlier point? Recommended: not in this plan. Keeping all history leaves it possible. |
-| 2026-11-29 07:29 UTC | 98 | question | For the user: full UUIDs cost tokens on every line. May the command also use a shorter unique form? Recommended: use full ids first, and measure their cost. |
+| 2026-11-29 07:29 UTC | ~~94~~ | ~~question~~ | For the user: may an edit change an entry's wording? Recommended: no. An edit only marks an entry replaced, and a wording change is a new entry, so history is never lost. |
+| 2026-11-29 07:29 UTC | ~~95~~ | ~~question~~ | For the user: does the name Plan Studio also rename the claude-plans command, packages, and data directory? Recommended: no, only the name that people see. |
+| 2026-11-29 07:29 UTC | ~~96~~ | ~~question~~ | For the user: how does an assumption that the user leaves as it is stop asking for attention? Recommended: an edit marks it reviewed, and it stays a standing assumption. |
+| 2026-11-29 07:29 UTC | ~~97~~ | ~~question~~ | For the user: should the change number of 37 grow into versions, to view a log as it was at an earlier point? Recommended: not in this plan. Keeping all history leaves it possible. |
+| 2026-11-29 07:29 UTC | ~~98~~ | ~~question~~ | For the user: full UUIDs cost tokens on every line. May the command also use a shorter unique form? Recommended: use full ids first, and measure their cost. |
+| 2026-11-29 07:39 UTC | 99 | decision | An edit never changes an entry's wording. It only marks the entry, such as replaced, and a wording change is a new entry. Resolves 94. |
+| 2026-11-29 07:39 UTC | 100 | decision | Only the name shown in the web page becomes Plan Studio. The command, packages, and data directory keep their names, and the repository and its instructions explain that the two names mean the same thing. Resolves 95. |
+| 2026-11-29 07:39 UTC | 101 | decision | An edit can mark an assumption reviewed when the user leaves it as it is. It stops asking for attention and stays a standing assumption. Resolves 96. |
+| 2026-11-29 07:39 UTC | 102 | decision | A log has a change number that every change raises, and a session reads what changed since the number it last saw. It does not grow into versions in this plan, and keeping all history leaves that possible. Replaces 37 and resolves 97. |
+| 2026-11-29 07:39 UTC | 103 | decision | The command uses full ids first, and their cost in tokens is measured before any shorter form is considered. Resolves 98. |
