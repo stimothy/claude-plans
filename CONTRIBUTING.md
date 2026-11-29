@@ -67,9 +67,9 @@ catch mistakes and are not a security barrier.
 - Give the description four sections, each a `##` heading with text under it: Summary, Linked issue, Changes, and
   Testing. Under Linked issue, link the issue your branch is named for, with words such as `Closes #42`, or
   `Part of #42` if the issue stays open.
-- Change at most 400 lines, counting additions and deletions. Lockfiles and generated files do not count.
-  Split a larger change into several pull requests. Only the maintainer can approve an exception, by adding the
-  `size:override` label.
+- Change at most 400 lines, counting additions and deletions. Lockfiles, generated files, and Markdown files in
+  the top-level `tmp/` directory do not count. Split a larger change into several pull requests. Only the
+  maintainer can approve an exception, by adding the `size:override` label.
 - Update the documentation in the same pull request as the code it describes.
 
 Every pull request also raises the version, and your branch must be up to date with `master` before it is merged.
@@ -101,6 +101,8 @@ version increases, even after someone else adds commits to them. Tests, builds, 
 - Keep files to 300 lines and directories to 10 files. Do not create catch-all directories such as `utils`,
   `helpers`, `common`, or `misc`. Lockfiles, generated files, `docs/adrs/`, and `docs/designs/` are exempt from
   these limits. The top-level directory and database migrations are exempt from the 10-file limit.
+- Markdown files in the top-level `tmp/` directory are a plan's temporary documents, which the plan's last pull
+  request removes. The format check, the Markdown lint, and the checks of limits and names pass over them.
 - `npm run lint` enforces these limits and names. It also rejects comments that turn a check off, tool ignore files
   such as `.prettierignore`, and tests that are skipped or run alone. It checks new files too, but not ignored ones.
   It catches common forms, so reviewers still watch for others, such as a rule turned off in a configuration file.

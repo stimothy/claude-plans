@@ -1,6 +1,8 @@
 {
   "globs": ["**/*.md"],
   "gitignore": true,
+  // A plan's temporary documents, which the pull request that finishes the plan removes.
+  "ignores": ["tmp/**/*.md"],
   // Inline comments cannot turn rules off.
   "noInlineConfig": true,
   "config": {

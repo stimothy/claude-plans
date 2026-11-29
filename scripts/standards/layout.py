@@ -14,6 +14,8 @@ GENERATED_FILES = ("docs/README.md",)
 UNCOUNTED_FILES = LOCKFILES + GENERATED_FILES
 # Neither limit applies to these, nor do the rules for directory names.
 DOCUMENT_DIRECTORIES = (PurePosixPath("docs/adrs"), PurePosixPath("docs/designs"))
+# A plan's temporary documents, which the pull request that finishes the plan removes.
+PLANNING_DIRECTORY = PurePosixPath("tmp")
 GRAB_BAGS = {"util", "utils", "utility", "utilities", "helper", "helpers", "common", "misc"}
 # A word at the start of a name can describe the rest of it, as in "common-prefix".
 WORD_BOUNDARY = re.compile(r"[-_. ]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
@@ -22,6 +24,13 @@ WORD_BOUNDARY = re.compile(r"[-_. ]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a
 def _is_exempt(path: PurePosixPath) -> bool:
     """Tell whether neither limit applies to a file."""
     return str(path) in UNCOUNTED_FILES or any(path.is_relative_to(directory) for directory in DOCUMENT_DIRECTORIES)
+
+
+def is_planning_file(name: str) -> bool:
+    """Tell whether a file is a plan's temporary Markdown, which no rule about size or style applies to."""
+    path = PurePosixPath(name)
+    # Only Markdown is exempt, so that code cannot get past the rules by being put here.
+    return path.suffix == ".md" and path.is_relative_to(PLANNING_DIRECTORY)
 
 
 def _is_grab_bag(name: str, is_file: bool) -> bool:

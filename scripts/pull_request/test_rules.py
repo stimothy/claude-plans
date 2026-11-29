@@ -120,3 +120,11 @@ def test_lines_in_lockfiles_and_generated_files_do_not_count() -> None:
 
     counted = 3 + 2 + 4
     assert changed_lines(files) == counted
+
+
+def test_lines_in_markdown_planning_files_do_not_count() -> None:
+    """Check that only Markdown in the top-level tmp directory is left out of a change's size."""
+    files = [("tmp/SPEC.md", 500, 9), ("tmp/plans/memlog.md", 50, 0), ("tmp/tool.py", 3, 0), ("docs/tmp/a.md", 2, 0)]
+
+    counted = 3 + 2
+    assert changed_lines(files) == counted

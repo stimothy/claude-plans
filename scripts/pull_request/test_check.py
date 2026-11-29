@@ -223,7 +223,7 @@ def check_branch(branch: str | None, numstat: str | None, version: str | None = 
     answers: dict[tuple[str, ...], str | None] = {
         ("rev-parse", "--abbrev-ref", "HEAD"): branch,
         # Three dots count only what the branch committed since it left master.
-        ("diff", "--numstat", "origin/master...HEAD"): numstat,
+        ("diff", "--numstat", "-z", "origin/master...HEAD"): numstat,
         ("show", "origin/master:package.json"): package_files("0.1.9")["package.json"],
     }
     if version is not None:
@@ -238,7 +238,8 @@ def check_branch(branch: str | None, numstat: str | None, version: str | None = 
 @pytest.mark.parametrize(
     ("branch", "numstat", "status"),
     [
-        ("14-check-rules", "10\t2\ta.py\n-\t-\timage.png\n900\t0\tpackage-lock.json", 0),
+        ("14-check-rules", "10\t2\ta.py\0-\t-\timage.png\0900\t0\tpackage-lock.json\0", 0),
+        ("14-check-rules", "0\t401\t\0tmp/a.md\0README.md\0", 1),
         ("14-check-rules", "200\t201\ta.py", 1),
         ("checks", "", 1),
         ("14-check-rules", None, 1),

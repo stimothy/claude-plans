@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterable
 
-from scripts.standards.layout import UNCOUNTED_FILES
+from scripts.standards.layout import UNCOUNTED_FILES, is_planning_file
 
 MAXIMUM_CHANGED_LINES = 400
 OVERRIDE_LABEL = "size:override"
@@ -71,7 +71,9 @@ def link_problems(branch: str, body: str) -> list[str]:
 
 def changed_lines(files: Iterable[tuple[str, int, int]]) -> int:
     """Count the added and deleted lines, given each file's path, additions, and deletions."""
-    return sum(added + deleted for path, added, deleted in files if path not in UNCOUNTED_FILES)
+    return sum(
+        added + deleted for path, added, deleted in files if path not in UNCOUNTED_FILES and not is_planning_file(path)
+    )
 
 
 def size_problems(lines: int) -> list[str]:

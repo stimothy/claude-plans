@@ -1,6 +1,6 @@
 {
   "name": "claude-plans",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "A planning studio for plans made with Claude.",
   "license": "MIT",
@@ -20,8 +20,8 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:components && npm run test:end-to-end && npm run scan:secrets && npm run audit:dependencies",
     "document:index": "node scripts/launcher/launch.ts python -m scripts.documents.command index",
     "document:new": "node scripts/launcher/launch.ts python -m scripts.documents.command new",
-    "format": "prettier --write . && node scripts/launcher/launch.ts python -m ruff format",
-    "format:check": "prettier --check . && node scripts/launcher/launch.ts python -m ruff format --check",
+    "format": "prettier --write . \"!tmp/**/*.md\" && node scripts/launcher/launch.ts python -m ruff format",
+    "format:check": "prettier --check . \"!tmp/**/*.md\" && node scripts/launcher/launch.ts python -m ruff format --check",
     "lint": "npm run lint:code && npm run lint:markdown && npm run lint:python && npm run lint:structure && npm run lint:duplicates && npm run lint:documents",
     "lint:code": "eslint --max-warnings 0 .",
     "lint:documents": "node scripts/launcher/launch.ts python -m scripts.documents.command check",
