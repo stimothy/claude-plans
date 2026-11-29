@@ -16,8 +16,8 @@ A struck-through number was replaced or answered.
 | 2026-11-29 05:51 UTC | 8 | decision | The backend stores the logs, and the claude-plans command creates, reads, updates, and deletes them through the backend. Claude is meant to use it. |
 | 2026-11-29 05:51 UTC | 9 | decision | The command must use few tokens, because Claude calls it many times. |
 | 2026-11-29 05:51 UTC | 10 | decision | The web page shows the logs in a way that is easy to review, not cumbersome or messy. |
-| 2026-11-29 05:51 UTC | 11 | assumption | The new milestone is named Memlog, and issue #72 covers these planning files. |
-| 2026-11-29 05:51 UTC | 12 | assumption | Memlog numbers are plain integers without padding. A replaced or answered entry has its number struck through, and the newer entry cites it. |
+| 2026-11-29 05:51 UTC | ~~11~~ | assumption | The new milestone is named Memlog, and issue #72 covers these planning files. |
+| 2026-11-29 05:51 UTC | ~~12~~ | assumption | Memlog numbers are plain integers without padding. A replaced or answered entry has its number struck through, and the newer entry cites it. |
 | 2026-11-29 05:51 UTC | ~~13~~ | assumption | A plan belongs to one project and owns one log. Entries are numbered from 1 within the plan, and a number is never reused. |
 | 2026-11-29 05:51 UTC | 14 | assumption | The backend assigns each entry's number and UTC time, so sessions that write at once cannot collide. |
 | 2026-11-29 05:51 UTC | 15 | assumption | An entry has a type, a one-line summary, and optional detail. A question also names who must answer it: the user or Claude. |
@@ -56,3 +56,6 @@ A struck-through number was replaced or answered.
 | 2026-11-29 06:37 UTC | 48 | question | For the user: should an entry say which of its plan's projects it concerns? Recommended: not in this plan. |
 | 2026-11-29 06:40 UTC | 49 | decision | The temporary files in tmp/ are not held to the repository's size or lint rules, because they go away after implementation. |
 | 2026-11-29 06:40 UTC | 50 | assumption | Only Markdown in the top-level tmp/ is exempt, so code there is still checked. The exemption stays for later plans, and the secret scan still covers these files. |
+| 2026-11-29 06:49 UTC | 51 | decision | The milestone is named Memlog, and issue #72 covers the planning files. Replaces 11, which the user confirmed. |
+| 2026-11-29 06:49 UTC | 52 | decision | In tmp/, memlog numbers are plain integers, and a replaced or answered entry has its number struck through and is cited by the newer one. Replaces 12, which the user confirmed. |
+| 2026-11-29 06:49 UTC | 53 | question | For the user: how does the web page show that an entry no longer stands? Recommended: say what ended it in words with a link, keep its text readable, and tell a confirmed assumption apart from an overturned one. |

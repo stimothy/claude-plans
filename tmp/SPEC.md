@@ -84,7 +84,7 @@ Issues cite these identifiers, so an identifier is never reused.
   including its answers to its own questions, are assumptions.
 - A question's summary starts with "For the user:" or "For Claude:".
 - A new row cites the entry that it resolves or replaces. Never edit an earlier row, except to strike through
-  the number of an entry that is replaced or answered (12). Until the pull request that adds this file merges,
+  the number of an entry that is replaced or answered (52). Until the pull request that adds this file merges,
   its rows may still be corrected.
 - Until a branch merges, it may renumber its own rows and their citations, so that numbers already on `master`
   keep theirs.
