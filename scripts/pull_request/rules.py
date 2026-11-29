@@ -71,8 +71,9 @@ def link_problems(branch: str, body: str) -> list[str]:
 
 def changed_lines(files: Iterable[tuple[str, int, int]]) -> int:
     """Count the added and deleted lines, given each file's path, additions, and deletions."""
-    counted = (change for change in files if change[0] not in UNCOUNTED_FILES and not is_planning_file(change[0]))
-    return sum(added + deleted for _, added, deleted in counted)
+    return sum(
+        added + deleted for path, added, deleted in files if path not in UNCOUNTED_FILES and not is_planning_file(path)
+    )
 
 
 def size_problems(lines: int) -> list[str]:

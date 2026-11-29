@@ -6,7 +6,7 @@ as a decision is a proposal. Command names and output show the intended shape, n
 
 ## Users
 
-- **Claude** keeps the log through the command while it plans and implements, in any of the user's projects (8).
+- **Claude** keeps the log through the command while it plans and implements, in any of the user's projects (104).
 - **The user** reviews it on the web page, to see what was decided, check what Claude assumed, and see what is
   open (7, 10). The page is read-only, so the user asks for changes in a Claude session (70).
 
@@ -27,12 +27,13 @@ The plan moves through planning, implementing, and done, and can be archived (74
 | ---------- | ------------------------------------ | ---------------------------------------------------------------- |
 | Decision   | Something settled                    | It holds until another entry replaces it                         |
 | Assumption | What was chosen in order to go on    | It may stay one, reviewed or not, until something replaces it    |
-| Question   | Something that still needs answering | It is open until a decision or assumption resolves it (58)       |
+| Question   | Something that still needs answering | It is open until it is resolved (58) or replaced (105)           |
 
 - Every entry records who made it, the user or Claude. A decision that the user asks Claude to make is Claude's
   (75). A question also says who must answer it.
 - Any entry can replace any other (79). An entry that no longer stands stays in the log and links to the entry
   that ended it (57).
+- A question replaced without an answer leaves the open lists, and its replacement takes its place (105).
 - Nothing is deleted. To remove something, an entry states the removal or a counter decision, and replaces the
   old one (67).
 - An assumption that the user leaves as it is can be marked reviewed. It still stands (59, 101).
@@ -70,7 +71,8 @@ change 8
 ```
 
 Each addition or edit raises the log's change number. `--since` lists every entry that was added, edited, or
-ended after that number. It does not show a log as it was earlier (102).
+ended after that number. It does not show a log as it was earlier (102). When such a list is cut, it is in the
+order of the changes and says where to continue, without printing the latest number early (106).
 
 ### Using few tokens
 
@@ -98,8 +100,8 @@ command's help, and changes when the command does.
 The first page becomes the list of projects. The color settings stay, reachable from every page, and are the
 only thing the page changes (70).
 
-- **Projects:** each project and its plans, with their state, open questions, standing assumptions, and last
-  change. A shared plan shows under each of its projects. Archived ones are out of the way, but can be shown.
+- **Projects:** each project and its plans, with their state, open questions, assumptions not yet reviewed, and
+  last change. A shared plan shows under each of its projects. Archived ones are out of the way, but can be shown.
 - **A plan** has two views:
   - **Review**, shown first: open questions for the user, then open questions for Claude, then standing
     assumptions that are not marked reviewed. When nothing needs attention, it says so (101).

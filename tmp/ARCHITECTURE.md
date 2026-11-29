@@ -74,7 +74,7 @@ REST, under `/api`. Paths name things by id (82, 92). A plan's path names no pro
 | `/api/plans` and `/api/plans/{id}`         | The same for plans, with their counts          |
 | `/api/plans/{id}/entries`                  | Add one or many, and list with filters         |
 | `/api/plans/{id}/entries/{entryId}`        | Read and edit. There is no delete              |
-| `/api/events`                              | A stream that says which logs changed          |
+| `/api/events`                              | A stream that says what changed                |
 
 - Request and response bodies are checked against the `domain` schemas, which limit text and batch size.
 - Today, a request that causes an error gets one general message. The new APIs must say what was wrong, such as
@@ -85,9 +85,9 @@ REST, under `/api`. Paths name things by id (82, 92). A plan's path names no pro
 
 ## Events
 
-- The server pushes changes to open pages (65), as server-sent events. An event says only which log changed and
-  its change number. The page then fetches what changed, and does the same after reconnecting (90).
-- Changes to projects and plans are pushed too, so that the project list stays current.
+- The server pushes changes to open pages (65), as server-sent events. An event says only what changed: a
+  project, a plan, or a log, with the log's change number. The page then fetches it. After reconnecting, it
+  fetches its lists again, since changes to projects and plans have no number, and the open log's changes (90).
 - The server's request checks apply to the stream. Stopping the server must still close it, and the development
   server must pass events through.
 

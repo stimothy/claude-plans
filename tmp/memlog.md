@@ -13,7 +13,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 05:51 UTC | 5 | decision | The studio holds projects, each with plans, and can create both. For example, claude-plans is a project and the memlog work is one of its plans. |
 | 2026-11-29 05:51 UTC | 6 | decision | Each plan has a log of the decisions made, the assumptions Claude made, and the questions still open, whether Claude or the user must answer them. |
 | 2026-11-29 05:51 UTC | 7 | decision | The log shows how a plan grew: what was decided, what was assumed so that work could move on, and what still needs an answer. |
-| 2026-11-29 05:51 UTC | 8 | decision | The backend stores the logs, and the claude-plans command creates, reads, updates, and deletes them through the backend. Claude is meant to use it. |
+| 2026-11-29 05:51 UTC | ~~8~~ | ~~decision~~ | The backend stores the logs, and the claude-plans command creates, reads, updates, and deletes them through the backend. Claude is meant to use it. |
 | 2026-11-29 05:51 UTC | 9 | decision | The command must use few tokens, because Claude calls it many times. |
 | 2026-11-29 05:51 UTC | 10 | decision | The web page shows the logs in a way that is easy to review, not cumbersome or messy. |
 | 2026-11-29 05:51 UTC | ~~11~~ | ~~assumption~~ | The new milestone is named Memlog, and issue #72 covers these planning files. |
@@ -75,7 +75,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:29 UTC | 67 | decision | Log entries are never deleted, which changes the delete in 8. An edit can mark an entry replaced. Removing one means adding an entry that states its removal or a counter decision. Resolves 26. |
 | 2026-11-29 07:29 UTC | 68 | decision | Projects and plans can be archived, and only empty ones deleted. Resolves 27. |
 | 2026-11-29 07:29 UTC | 69 | decision | The command group for entries is log. Resolves 28. |
-| 2026-11-29 07:29 UTC | 70 | decision | The web page is read-only for logs. The user asks for changes in a Claude session. This will change in the future. Resolves 29. |
+| 2026-11-29 07:29 UTC | 70 | decision | The web page stays read-only for now. The user asks for adjustments in a Claude session, which will change in the future. Its color settings still work. Resolves 29. |
 | 2026-11-29 07:29 UTC | 71 | decision | A skill in ~/workspace/claude-skills explains how to use this project and its command, so that Claude uses it easily with the fewest tokens, without losing quality or function. Resolves 30. |
 | 2026-11-29 07:29 UTC | 72 | decision | This memlog is not moved into the studio. It may not be the exact target and should not set the pattern for later entries. Later plans are kept in the application. Resolves 31. |
 | 2026-11-29 07:29 UTC | 73 | decision | Exporting a log is out of scope for now. Resolves 32. |
@@ -93,9 +93,9 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:29 UTC | 85 | decision | A plan covers at least one project. Its entries are numbered from 1, and a number is never reused. Replaces 46. |
 | 2026-11-29 07:29 UTC | 86 | decision | A plan's short name is unique in the studio. Projects can be added to a plan, or removed unless it is the last. Replaces 47. |
 | 2026-11-29 07:29 UTC | 87 | decision | An entry does not record which of its plan's projects it concerns, until there is a use for it (YAGNI). Resolves 48. |
-| 2026-11-29 07:29 UTC | 88 | decision | The exemption for tmp/ stays for now, until what these files do has become usable parts of Plan Studio. Replaces 50. |
+| 2026-11-29 07:29 UTC | 88 | decision | The exemption from size and lint rules stays for now, for Markdown in the top-level tmp/ only, which the secret scan still covers, until what these files do has become usable parts of Plan Studio. Replaces 50. |
 | 2026-11-29 07:29 UTC | 89 | decision | The application is called Plan Studio. The repository is still claude-plans. |
-| 2026-11-29 07:29 UTC | 90 | assumption | The server sends server-sent events that say only that a log changed. The page then fetches the changes, and catches up the same way after reconnecting. |
+| 2026-11-29 07:29 UTC | 90 | assumption | The server sends server-sent events that say only what changed: a project, a plan, or a log. The page then fetches it, and after reconnecting fetches its lists and the open log's changes again. |
 | 2026-11-29 07:29 UTC | 91 | assumption | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. |
 | 2026-11-29 07:29 UTC | 92 | assumption | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. |
 | 2026-11-29 07:29 UTC | 93 | assumption | Every type records who made it. For a question, that is who raised it, which is separate from who must answer. |
@@ -109,3 +109,6 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:39 UTC | 101 | decision | An edit can mark an assumption reviewed when the user leaves it as it is. It stops asking for attention and stays a standing assumption. Resolves 96. |
 | 2026-11-29 07:39 UTC | 102 | decision | A log has a change number that every change raises, and a session reads what changed since the number it last saw. It does not grow into versions in this plan, and keeping all history leaves that possible. Replaces 37 and resolves 97. |
 | 2026-11-29 07:39 UTC | 103 | decision | The command uses full ids first, and their cost in tokens is measured before any shorter form is considered. Resolves 98. |
+| 2026-11-29 07:48 UTC | 104 | decision | The backend stores the logs, and the claude-plans command creates, reads, and edits them through the backend. Claude is meant to use it. Replaces 8, as 67 changed it. |
+| 2026-11-29 07:48 UTC | 105 | assumption | A replaced question that nothing resolved is no longer open. The entry that replaced it, such as a reworded question or a stated removal, takes its place. |
+| 2026-11-29 07:48 UTC | 106 | assumption | A cut list of changes is in the order of the changes and says where to continue without skipping any. It does not print the log's latest change number while changes remain. |

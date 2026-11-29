@@ -132,18 +132,28 @@ def _pull_request_problems(gh: Gh, number: int) -> list[str] | None:
     return problems + _version_problems(proposed, current)
 
 
+def _local_changes(numstat: str) -> list[tuple[str, int, int]]:
+    """Read each file's path, additions, and deletions from what "git diff --numstat -z" prints."""
+    fields = iter(numstat.split("\0"))
+    changes = []
+    for field in filter(None, fields):
+        added, deleted, path = field.split("\t", 2)
+        if not path:
+            # A renamed file's old and new paths follow, and it counts under the new one, as on GitHub.
+            next(fields)
+            path = next(fields)
+        # Git counts no lines in a binary file.
+        changes.append((path, int(added.replace("-", "0")), int(deleted.replace("-", "0"))))
+    return changes
+
+
 def _local_problems(root: Path, git: Git) -> list[str]:
     """List the problems with the local branch's name, committed size, and committed version."""
     branch = git(["rev-parse", "--abbrev-ref", "HEAD"], root)
-    numstat = git(["diff", "--numstat", "origin/master...HEAD"], root)
+    numstat = git(["diff", "--numstat", "-z", "origin/master...HEAD"], root)
     if branch is None or numstat is None:
         raise NoAnswerError("Git could not compare the branch with origin/master")
-    files = []
-    for line in numstat.splitlines():
-        added, deleted, path = line.split("\t", 2)
-        # Git counts no lines in a binary file.
-        files.append((path, int(added.replace("-", "0")), int(deleted.replace("-", "0"))))
-    problems = rules.branch_problems(branch) + rules.size_problems(rules.changed_lines(files))
+    problems = rules.branch_problems(branch) + rules.size_problems(rules.changed_lines(_local_changes(numstat)))
     proposed, current = (committed_file(root, git, commit) for commit in ("HEAD", "origin/master"))
     return problems + _version_problems(proposed, current)
 

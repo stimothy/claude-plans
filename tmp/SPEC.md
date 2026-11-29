@@ -5,8 +5,9 @@ anything worth keeping has moved into the README, design documents, or rules. [P
 the user experience, [ARCHITECTURE.md](ARCHITECTURE.md) covers how it is built, and [memlog.md](memlog.md)
 records decisions, assumptions, and questions.
 
-A number in parentheses, such as (45), cites a memlog entry. A requirement that rests on an assumption is a
-proposal until the user decides otherwise. A "Recommended" answer to a question is not agreed yet.
+A number in parentheses, such as (45), cites a memlog entry. Only what the memlog records as a decision is
+agreed. Anything else, such as a requirement that rests on an assumption, is a proposal that work may go on
+with. A "Recommended" answer to a question is not agreed.
 
 ## Purpose and scope
 
@@ -18,7 +19,7 @@ In scope:
 
 - Projects, and plans that each cover one or more of them (5, 45).
 - A log of entries for each plan (6).
-- Storage in the backend, and commands that work through it (8).
+- Storage in the backend, and commands that work through it (104).
 - Web pages to review projects, plans, and logs (10).
 - A Claude skill for using the command (71).
 
@@ -38,7 +39,7 @@ Issues cite these identifiers, so an identifier is never reused.
 
 ### Projects and plans
 
-- **P1** The command creates, lists, shows, and changes projects and plans (5, 8).
+- **P1** The command creates, lists, shows, and changes projects and plans (5, 104).
 - **P2** A plan covers one or more projects. It owns one log, which no other plan shares (45, 85).
 - **P3** A project can be matched to a Git repository, so that commands run there need not name it. For now, no
   two projects match the same one (64, 80).
@@ -57,18 +58,18 @@ Issues cite these identifiers, so an identifier is never reused.
 - **L5** Entries are never deleted. Removing one means adding an entry that states its removal or a counter
   decision (67). An edit never changes wording. It only marks an entry replaced or reviewed (99, 101).
 - **L6** A question must be answered by the user or Claude. An assumption may stay an assumption, and can be
-  marked reviewed so that it stops asking for attention (59, 101).
+  marked reviewed so that it stops asking for attention (59, 101). A replaced question is no longer open (105).
 - **L7** An answered question stays answered. A new open question can override the answer, and the chain of links
   leads to the current state (78).
 
 ### The command
 
 - **C1** Every action goes through the backend's API. The command never opens the database to read or write
-  entries (8).
+  entries (104).
 - **C2** Output is compact text, with JSON on request. A write does not repeat what the caller knows (9, 61).
 - **C3** One call adds one or many entries, all or none (62).
 - **C4** A list can be narrowed by type, state, maker, who must answer, text, and what changed since an earlier
-  read. A list and the digest are limited in length, and cut output says how to read the rest (9, 81, 102).
+  read. A list and the digest are limited in length, and cut output says how to read the rest (9, 81, 102, 106).
 - **C5** One call gives what Claude needs to resume a plan: the counts, the open questions, and the assumptions
   that still stand (7, 9).
 - **C6** Help is short and split by command group. An error is brief and says what to do next (9, 63).

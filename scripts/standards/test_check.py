@@ -41,6 +41,16 @@ def test_markdown_planning_files_break_no_rule(tmp_path: Path, capsys: pytest.Ca
     assert capsys.readouterr().err == ""
 
 
+def test_a_planning_file_may_not_turn_off_the_secret_scan(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Check that planning Markdown is still checked for comments that turn checks off."""
+    root = repository(tmp_path, {"tmp/note.md": b"token gitleaks:allow\n"})
+
+    status = main(root, run_git)
+
+    assert status == 1
+    assert "tmp/note.md:1: has a comment that turns a check off" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("name", ["tmp/utils.py", "source/tmp/utils.md"])
 def test_only_top_level_planning_markdown_is_exempt(
     tmp_path: Path, name: str, capsys: pytest.CaptureFixture[str]

@@ -49,7 +49,8 @@ merging, and force pushing, and the Quality section, still apply.
 ## Quality
 
 - Never suppress, skip, or ignore a lint, type, test, or coverage requirement, whether by comment,
-  configuration, or a lower threshold. Change the code to meet it.
+  configuration, or a lower threshold. Change the code to meet it. The one exception is the configuration that
+  exempts Markdown in the top-level `tmp/` directory, as CONTRIBUTING.md describes.
 - When a test report names a slow test, make that test faster instead of judging by the suite totals. Raise a
   time limit only when the tests cannot reliably be made faster, never to get a failing run through.
 - Keep CPU time, memory use, and CI minutes down wherever that costs no quality.
