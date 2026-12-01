@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { TestSpecification, Vitest } from "vitest/node";
 
 import config from "../../vitest.config.ts";
@@ -23,13 +23,15 @@ describe("the order of test files", () => {
     const [slow = ""] = slowFiles;
     // Only what Vitest's own order reads.
     const project = { name: "integration", config: { isolate: true, sequence: { groupOrder: 0 } } };
-    const files = named("quick.test.ts", slow).map((file) => ({ ...file, project }));
+    // Vitest's own order turns the two other files around.
+    const files = named("a-longer-name.test.ts", "quick.test.ts", slow).map((file) => ({ ...file, project }));
     const savedTime = ({ moduleId }: { moduleId: string }) => ({ failed: false, duration: moduleId.length * -1 });
     const sequencer = new SlowFilesFirst({ cache: { getTestSpecificationResult: savedTime } } as unknown as Vitest);
 
     const sorted = await sequencer.sort(files as unknown as TestSpecification[]);
 
-    expect(sorted.map((file) => file.moduleId)).toEqual([`/checkout/${slow}`, "/checkout/quick.test.ts"]);
+    const expected = named(slow, "quick.test.ts", "a-longer-name.test.ts");
+    expect(sorted.map(({ moduleId }) => ({ moduleId }))).toEqual(expected);
   });
 
   it("changes nothing when no slow file runs", () => {
@@ -45,5 +47,18 @@ describe("the order of test files", () => {
 
   it("is the order that the tests run in", () => {
     expect(config.test?.sequence?.sequencer).toBe(SlowFilesFirst);
+  });
+
+  // Vitest shuffles only when the settings name no order of their own.
+  it.each(["--sequence.shuffle", "--sequence.shuffle.files"])("gives way to %s", async (option) => {
+    process.argv.push(option);
+    onTestFinished(() => {
+      process.argv.pop();
+    });
+    vi.resetModules();
+
+    const { default: shuffled } = await import("../../vitest.config.ts");
+
+    expect(shuffled.test?.sequence?.sequencer).toBeUndefined();
   });
 });
