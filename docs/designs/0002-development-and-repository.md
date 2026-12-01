@@ -77,6 +77,11 @@ program, and have 2 minutes. Each of their tests also has 30 seconds instead of 
 starting another program can take seconds on a busy machine. Each suite saves its results, and a last step merges
 them and checks coverage. A suite alone covers only part of the code, so its run does not check coverage.
 
+A suite takes about as long as its longest test when that test starts at once, and much longer when it starts
+late. With no saved times, as in CI, Vitest starts the largest files first, and a small file can hold a long test.
+So `scripts/slow-tests` lists the files with the slowest tests, which start before all others. The longest test
+installs the real repository, which npm does slowly on Windows.
+
 A suite's total time does not say what to improve, so the reports show single tests. Vitest lists every test of
 the Node.js and component suites with its time, and pytest lists the ten slowest Python tests. Playwright's own
 report of slow tests names only files, so a reporter in `scripts/slow-tests` names each end-to-end test that

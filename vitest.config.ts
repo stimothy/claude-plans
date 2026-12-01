@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { configDefaults, defineConfig } from "vitest/config";
 
+import SlowFilesFirst from "./scripts/slow-tests/slow-files-first.ts";
+
 const minimumCoverage = { lines: 80, branches: 80, functions: 80, statements: 80 };
 
 // Each package must meet the minimum by itself, so that a well-tested one cannot make up for another.
@@ -46,6 +48,7 @@ export default defineConfig({
     // Lists every test with its duration, and highlights the slow ones.
     reporters: ["verbose"],
     slowTestThreshold: 300,
+    sequence: { sequencer: SlowFilesFirst },
     allowOnly: false,
     coverage: {
       include: ["scripts/**/*.ts", "packages/*/src/**/*.ts"],

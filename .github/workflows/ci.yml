@@ -45,6 +45,24 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: npm test
+      # Temporary, to measure for issue 122. It is removed before the pull request is merged. It runs after the
+      # tests, so that it cannot change their times.
+      - name: Time the steps of a real install
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: bash
+        run: |
+          directory=$(mktemp -d)
+          cp -r package.json package-lock.json tsconfig.base.json packages "$directory"
+          cd "$directory"
+          rm -rf packages/*/node_modules packages/*/dist
+          TIMEFORMAT='took %R seconds'
+          echo '== npm ci'
+          time npm ci --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund
+          echo '== page build'
+          time npm run build:page
+          echo '== files by package'
+          find node_modules -type f | awk -F/ '{ name = ($2 ~ /^@/) ? $2 "/" $3 : $2; count[name]++; total++ }
+            END { for (name in count) print count[name], name; print total, "(all)" }' | sort -rn | sed -n 1,25p
 
   components:
     name: Component tests
