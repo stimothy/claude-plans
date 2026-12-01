@@ -135,6 +135,10 @@ client can tell it reached the one it meant. The health report is ok only if the
 version that the application has. A database that was never set up counts as one that cannot be read. After a
 write is interrupted, the report says the same until something opens the database for writing.
 
+A request that fails because of what it asks is answered with a reason in the server's own words, which quote
+nothing that was sent or stored, and is not logged. Any other failure gets one general message, and its error is
+logged.
+
 There is no login, and any page in a browser can send requests to the local computer. The server therefore listens
 only on `127.0.0.1`, and checks every request. Its `Host` header must be `127.0.0.1` or `localhost` with the
 server's port, which stops a website whose name was made to point at this computer. An `Origin` header, which

@@ -7,11 +7,12 @@ import { timingSafeEqual } from "node:crypto";
 
 import { healthContract, serverContract, shutdownContract } from "@claude-plans/domain";
 import type { Logger } from "@claude-plans/logging";
-import fastify, { type FastifyInstance } from "fastify";
+import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 
 import { serveColorSettings } from "../color-settings/color-settings-api.ts";
 import { healthReport } from "../health/health-report.ts";
 import { servePage } from "../page/serve-page.ts";
+import { reasonFor } from "../refusals/refusal.ts";
 import { isFromThisServer } from "./request-protection.ts";
 
 /** What the server's APIs need. */
@@ -41,6 +42,17 @@ function statusOf(error: unknown): number {
   return given >= 400 && given < 500 ? given : 500;
 }
 
+// Fastify's own answers to these repeat the address that was asked for.
+function answerBadAddresses(application: FastifyInstance): void {
+  application.setNotFoundHandler((_, reply) =>
+    reply.code(404).send({ message: "The server has nothing at this address." }),
+  );
+}
+
+const unreadableAddress = (error: unknown, _: FastifyRequest, reply: FastifyReply): void => {
+  void reply.code(statusOf(error)).send({ message: "The server cannot read this address." });
+};
+
 function handleErrors(application: FastifyInstance, log: Logger): void {
   application.setErrorHandler((error, request, reply) => {
     const status = statusOf(error);
@@ -48,7 +60,7 @@ function handleErrors(application: FastifyInstance, log: Logger): void {
     if (status === 500) {
       log.error(`The server could not handle ${request.method} ${request.routeOptions.url ?? "a request"}`, error);
     }
-    return reply.code(status).send({ message: "The server could not handle the request." });
+    return reply.code(status).send({ message: reasonFor(error) ?? "The server could not handle the request." });
   });
 }
 
@@ -57,8 +69,9 @@ export function createApplication(options: ApplicationOptions): FastifyInstance 
   const { dataDirectory, version, pageDirectory, token, log, shutDown } = options;
   // Fastify's own logger stays off, because only the studio's logger may write. Stopping closes every connection,
   // so that one a browser leaves open cannot keep the server from stopping.
-  const application = fastify({ logger: false, forceCloseConnections: true });
+  const application = fastify({ logger: false, forceCloseConnections: true, frameworkErrors: unreadableAddress });
   handleErrors(application, log);
+  answerBadAddresses(application);
 
   application.addHook("onRequest", async (request, reply) => {
     if (!isFromThisServer(request.headers, request.socket.localPort ?? 0)) {

@@ -51,19 +51,51 @@ describe("the color settings API", () => {
     expect(readFileSync(file(), "utf8")).toBe("# my settings\nlogLevel: debug\ncolorVision: protan\ntheme: light\n");
   });
 
+  const json = "application/json";
+
   it.each([
-    ["an unknown choice", '{"theme":"sepia"}', "application/json"],
-    ["another setting", '{"port":80}', "application/json"],
-    ["no change", "{}", "application/json"],
-    ["text that is not JSON", "theme: dark", "application/json"],
-    ["a body sent as text", '{"theme":"dark"}', "text/plain"],
-  ])("refuses %s, and saves nothing", async (_, body, type) => {
+    ["an unknown choice", '{"theme":"secret"}', json, { status: 400, message: /^theme: Invalid option/ }],
+    [
+      "another setting",
+      '{"secret":80}',
+      json,
+      { status: 400, message: /^The request body: It has a field that this API does not take/ },
+    ],
+    ["no change", "{}", json, { status: 400, message: /^The request body: Give at least one setting to change\.$/ }],
+    ["text that is not JSON", '{"secret', json, { status: 400, message: /^The request body is not valid JSON\.$/ }],
+    ["a body sent as text", '{"secret":1}', "text/plain", { status: 400, message: /^The request body: Invalid input/ }],
+    ["no body", "", json, { status: 400, message: /it has no body\.$/ }],
+    [
+      "a body of an unknown type",
+      "<secret/>",
+      "application/xml",
+      { status: 415, message: /^Send the request body as JSON\.$/ },
+    ],
+  ])("refuses %s, says why, and saves, quotes, and logs nothing of it", async (_, body, type, expected) => {
     saveFile("theme: system\n");
     const { port } = await servers.start();
+    servers.log.info.mockClear();
 
     const answer = await change(port, body, type);
 
-    expect(answer.status).toBe(400);
+    const answered = await answer.text();
+    expect(answer.status).toBe(expected.status);
+    expect(JSON.parse(answered)).toEqual({ message: expect.stringMatching(expected.message) as unknown });
+    const written = Object.values(servers.log).map((write) => write.mock.calls);
+    expect(JSON.stringify([answered, written])).not.toContain("secret");
+    expect(readFileSync(file(), "utf8")).toBe("theme: system\n");
+  });
+
+  // The server refuses by the length that a request declares, and then closes the connection. A test that also sent
+  // so large a body would race that, and could see the connection reset in place of the answer.
+  it("refuses a body that is declared too large, and says why", async () => {
+    saveFile("theme: system\n");
+    const { port } = await servers.start();
+    const headers = { "content-type": "application/json", "content-length": "2000000" };
+
+    const answer = await servers.send(port, settingsContract.update.method, settingsContract.path, headers);
+
+    expect(answer).toEqual({ status: 413, body: { message: "The request body is too large." } });
     expect(readFileSync(file(), "utf8")).toBe("theme: system\n");
   });
 

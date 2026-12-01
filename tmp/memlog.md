@@ -29,7 +29,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 05:51 UTC | ~~21~~ | ~~assumption~~ | A command that needs the server fails when none runs and says how to start it. It does not start one. |
 | 2026-11-29 05:51 UTC | ~~22~~ | ~~assumption~~ | The command finds the project from its Git repository, so worktrees share a project. Each call names the plan, because another session could change a saved current plan. |
 | 2026-11-29 05:51 UTC | ~~23~~ | ~~assumption~~ | An open plan page shows new entries without a reload, by asking the server from time to time. |
-| 2026-11-29 05:51 UTC | 24 | assumption | Entry text is shown as plain text, never as HTML, and is never written to the studio's logs. |
+| 2026-11-29 05:51 UTC | ~~24~~ | ~~assumption~~ | Entry text is shown as plain text, never as HTML, and is never written to the studio's logs. |
 | 2026-11-29 05:51 UTC | ~~25~~ | ~~assumption~~ | Comments on plans, Claude watching them, and plan content other than the log are later work. This design leaves room for them. |
 | 2026-11-29 05:51 UTC | ~~26~~ | ~~question~~ | For the user: what do update and delete do to history? Recommended: an edit keeps the earlier wording, and delete withdraws an entry, which stays visible. The other choice changes and erases entries for good. |
 | 2026-11-29 05:51 UTC | ~~27~~ | ~~question~~ | For the user: can projects and plans be deleted? Recommended: they can be archived, and only empty ones deleted. |
@@ -115,6 +115,8 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-01 03:51 UTC | 107 | decision | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. Replaces 91, which the user confirmed. |
 | 2026-12-01 03:51 UTC | 108 | decision | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. Replaces 92, which the user confirmed. |
 | 2026-12-01 03:51 UTC | ~~109~~ | ~~assumption~~ | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. |
-| 2026-12-01 03:51 UTC | 110 | assumption | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. |
+| 2026-12-01 03:51 UTC | ~~110~~ | ~~assumption~~ | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. |
 | 2026-12-01 05:36 UTC | 111 | decision | Times are stored to the millisecond as ISO 8601 text in UTC, and the migration tracking table stays unchanged. Replaces 84, which the user confirmed. |
 | 2026-12-01 05:36 UTC | 112 | decision | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. Replaces 109, which the user confirmed. |
+| 2026-12-01 05:58 UTC | 113 | decision | Entry text is shown as plain text, never as HTML, and is never written to the studio's logs. Replaces 24, which the user confirmed. |
+| 2026-12-01 05:58 UTC | 114 | decision | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. Replaces 110, which the user confirmed. |
