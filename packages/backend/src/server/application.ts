@@ -12,6 +12,7 @@ import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import { serveColorSettings } from "../color-settings/color-settings-api.ts";
 import { healthReport } from "../health/health-report.ts";
 import { servePage } from "../page/serve-page.ts";
+import { serveProjects } from "../projects/project-api.ts";
 import { reasonFor } from "../refusals/refusal.ts";
 import { isFromThisServer } from "./request-protection.ts";
 
@@ -81,6 +82,7 @@ export function createApplication(options: ApplicationOptions): FastifyInstance 
   });
   servePage(application, { pageDirectory, dataDirectory, log });
   serveColorSettings(application, dataDirectory);
+  serveProjects(application, dataDirectory);
   application.get(healthContract.path, () => healthReport(dataDirectory, version, log.error));
   application.get(serverContract.path, () => ({ dataDirectory }));
   application.post(shutdownContract.path, async (request, reply) => {

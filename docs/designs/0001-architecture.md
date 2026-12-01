@@ -42,7 +42,7 @@ plan, and Claude watches those threads and answers by adjusting the plan. Two qu
 The application's code lives in npm workspaces under `packages/`. There are five: `domain`, `backend`,
 `cli`, `logging`, and `frontend`. `domain` defines the health report, the color settings, and what a client needs
 to start, find, and stop the server, with the path and method of each API. It also defines projects, plans,
-and their APIs, which the server does not serve yet. It also defines how the web page's HTML
+and their APIs. So far the server only creates, lists, and reads projects. It also defines how the web page's HTML
 names the colors to show. The definitions of the data are Zod schemas, so a program can check what it receives and
 get its TypeScript type from the same place.
 
@@ -85,10 +85,10 @@ server holds, so that it never changes a database in use. It can also check, cha
 is not newer than the application. [SQLite through node:sqlite](../adrs/0001-sqlite-through-node-sqlite.md) and
 [Forward-only migrations](../adrs/0002-forward-only-migrations.md) record the main choices.
 
-The first migration makes the tables for projects, plans, and which projects each plan covers, which nothing
-reads or writes yet. In each, `id` is the primary key, and `created_at` and `updated_at` are UTC times to the
-millisecond. They have no defaults, because the backend is to make all three. The database keeps short names
-unique among projects and among plans, and lets no two projects have the same repository path. Deleting a plan
+The first migration makes the tables for projects, plans, and which projects each plan covers. So far only the
+API for projects uses them. In each, `id` is the primary key, and `created_at` and `updated_at` are UTC times to
+the millisecond. They have no defaults, because the backend makes all three. The database keeps short names unique
+among projects and among plans, and lets no two projects have the same repository path. Deleting a plan
 removes its links to projects, but a project that a plan covers cannot be deleted. That a plan covers at least one
 project is not something these tables can hold to.
 
@@ -134,6 +134,11 @@ The server reports its health at `/api/health` and says which data directory it 
 client can tell it reached the one it meant. The health report is ok only if the database is at the schema
 version that the application has. A database that was never set up counts as one that cannot be read. After a
 write is interrupted, the report says the same until something opens the database for writing.
+
+`/api/projects` lists and creates projects, and `/api/projects/{id}` reads one. A repository path must be the full
+path of a directory that is there when the path is set. It is saved as the disk spells it, with links followed, so
+that no two projects can have one directory under two spellings. Each request opens the database for itself, and
+a change is one transaction.
 
 A request that fails because of what it asks is answered with a reason in the server's own words, which quote
 nothing that was sent or stored, and is not logged. Any other failure gets one general message, and its error is
