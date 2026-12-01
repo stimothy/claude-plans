@@ -42,7 +42,7 @@ export function findProject(database: DatabaseSync, id: string): Project {
 }
 
 // The database refuses these too, but does not say which in words for a client.
-function requireOwnShortName(database: DatabaseSync, { id, shortName }: Project): void {
+function requireOwnShortName(database: DatabaseSync, { id, shortName }: Pick<Project, "id" | "shortName">): void {
   if (database.prepare("SELECT 1 FROM project WHERE short_name = ? AND id <> ?").get(shortName, id) !== undefined) {
     throw new Refusal(409, "Another project has this short name.");
   }
@@ -63,7 +63,6 @@ function ownRepositoryPath(database: DatabaseSync, id: string, given: string | n
 }
 
 function save(database: DatabaseSync, project: Project, sql: string): Project {
-  requireOwnShortName(database, project);
   database.prepare(sql).run({ ...project, archived: Number(project.archived) });
   return project;
 }
@@ -71,6 +70,8 @@ function save(database: DatabaseSync, project: Project, sql: string): Project {
 /** Creates a project. */
 export function createProject(database: DatabaseSync, { repositoryPath, ...given }: ParsedProject): Project {
   const metadata = newMetadata();
+  // It is checked before the path, so that a request that shares both is told of the short name.
+  requireOwnShortName(database, { ...metadata, ...given });
   const project = {
     ...metadata,
     ...given,
@@ -88,6 +89,7 @@ export function createProject(database: DatabaseSync, { repositoryPath, ...given
 /** Changes what is given of a project. */
 export function changeProject(database: DatabaseSync, id: string, change: ProjectChange): Project {
   const project = { ...findProject(database, id), ...change, updatedAt: new Date().toISOString() };
+  requireOwnShortName(database, project);
   // Only a path that is being set is looked for. One that stays holds up no other change, even if its directory
   // is gone or now leads where another project's does.
   if (change.repositoryPath !== undefined) {

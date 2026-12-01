@@ -22,6 +22,15 @@ describe("a project's repository path", () => {
     expect(answer).toEqual({ status: 409, body: { message: "Another project has this repository path." } });
   });
 
+  it("is not what a new project is told of when its short name is taken too", async () => {
+    const path = repository("checkout");
+    await create("taken", { repositoryPath: path });
+
+    const answer = await send("POST", projectsContract.path, { shortName: "taken", title: "T", repositoryPath: path });
+
+    expect(answer).toEqual({ status: 409, body: { message: "Another project has this short name." } });
+  });
+
   it("cannot be changed to another's, while a project may set its own again", async () => {
     const path = repository("checkout");
     const first = await create("first", { repositoryPath: path });

@@ -55,10 +55,22 @@ describe("the project API", () => {
     expect((await change(created.id, { archived: false })).body).toMatchObject({ archived: false });
   });
 
-  it("deletes a project that no plan covers", async () => {
-    const created = await create("studio");
+  it("deletes only the project that is named, while a plan covers another", async () => {
+    const covered = await create("covered");
+    const deleted = await create("deleted");
+    const kept = await create("kept");
+    coverWithPlan(covered);
 
-    expect(await send("DELETE", at(created.id))).toEqual({ status: 204, body: undefined });
+    expect(await send("DELETE", at(deleted.id))).toEqual({ status: 204, body: undefined });
+    expect(await listed()).toEqual([covered, kept]);
+  });
+
+  it("changes and deletes a project by its id in either letter case", async () => {
+    const created = await create("studio");
+    const shouted = `${projectsContract.path}/${created.id.toUpperCase()}`;
+
+    expect(await send("PATCH", shouted, { shortName: "studio" })).toMatchObject({ body: { id: created.id } });
+    expect(await send("DELETE", shouted)).toMatchObject({ status: 204 });
     expect(await listed()).toEqual([]);
   });
 
