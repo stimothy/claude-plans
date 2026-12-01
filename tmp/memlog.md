@@ -89,7 +89,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:29 UTC | 81 | decision | Each part of the digest is limited in length like a list, and says how to read the rest. Replaces 41. |
 | 2026-11-29 07:29 UTC | 82 | decision | Claude works with ids. Names, entry numbers, codes, and descriptions are references for people. Replaces 43. |
 | 2026-11-29 07:29 UTC | 83 | decision | Every new table has a generated UUID id, and created_at and updated_at in UTC, to the microsecond if the database and JavaScript can achieve it, and otherwise to the millisecond. Replaces 42. |
-| 2026-11-29 07:29 UTC | 84 | assumption | Times have millisecond precision, because SQLite's clock and JavaScript's Date stop there. Node's performance timer is finer but does not follow changes to the system clock. A time is stored as ISO 8601 text, and the migration tracking table stays unchanged. |
+| 2026-11-29 07:29 UTC | ~~84~~ | ~~assumption~~ | Times have millisecond precision, because SQLite's clock and JavaScript's Date stop there. Node's performance timer is finer but does not follow changes to the system clock. A time is stored as ISO 8601 text, and the migration tracking table stays unchanged. |
 | 2026-11-29 07:29 UTC | 85 | decision | A plan covers at least one project. Its entries are numbered from 1, and a number is never reused. Replaces 46. |
 | 2026-11-29 07:29 UTC | 86 | decision | A plan's short name is unique in the studio. Projects can be added to a plan, or removed unless it is the last. Replaces 47. |
 | 2026-11-29 07:29 UTC | 87 | decision | An entry does not record which of its plan's projects it concerns, until there is a use for it (YAGNI). Resolves 48. |
@@ -114,5 +114,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:48 UTC | 106 | assumption | A cut list of changes is in the order of the changes and says where to continue without skipping any. It does not print the log's latest change number while changes remain. |
 | 2026-12-01 03:51 UTC | 107 | decision | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. Replaces 91, which the user confirmed. |
 | 2026-12-01 03:51 UTC | 108 | decision | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. Replaces 92, which the user confirmed. |
-| 2026-12-01 03:51 UTC | 109 | assumption | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. |
+| 2026-12-01 03:51 UTC | ~~109~~ | ~~assumption~~ | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. |
 | 2026-12-01 03:51 UTC | 110 | assumption | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. |
+| 2026-12-01 05:36 UTC | 111 | decision | Times are stored to the millisecond as ISO 8601 text in UTC, and the migration tracking table stays unchanged. Replaces 84, which the user confirmed. |
+| 2026-12-01 05:36 UTC | 112 | decision | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. Replaces 109, which the user confirmed. |

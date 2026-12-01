@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { migrate } from "../../packages/backend/src/database/migrate.ts";
+import { migrations } from "../../packages/backend/src/database/migrations/index.ts";
 import { type Development, developmentData, runUntilStopped, startDevelopment } from "./development.ts";
 
 const repository = resolve(import.meta.dirname, "..", "..");
@@ -94,9 +95,10 @@ describe("development", () => {
   });
 
   it("says why the database could not be prepared", async () => {
-    migrate(data(), [{ version: 1, name: "from a later version", apply: () => undefined }]);
+    const later = { version: migrations.length + 1, name: "from a later version", apply: () => undefined };
+    migrate(data(), [...migrations, later]);
 
-    await expect(start()).rejects.toThrow("newer than version 0");
+    await expect(start()).rejects.toThrow(`newer than version ${String(migrations.length)}`);
   });
 
   it("stops the server when the page cannot start", async () => {

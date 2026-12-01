@@ -26,8 +26,8 @@ const tables = (): unknown[] => query("SELECT name FROM sqlite_master WHERE type
 const createNotes = statements(1, "CREATE TABLE notes (text TEXT); INSERT INTO notes VALUES ('first')");
 const changeNotes = statements(2, "UPDATE notes SET text = 'second'");
 
-it("makes a new database that has only the tracking table", () => {
-  const version = migrate(directory);
+it("makes a new database that has only the tracking table when there are no migrations", () => {
+  const version = migrate(directory, []);
 
   expect(version).toBe(0);
   expect(tables()).toEqual([{ name: "schema_migrations" }]);
