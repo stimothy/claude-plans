@@ -32,6 +32,13 @@ describe.each(resources)("the $kind API", ({ kind, contract, created, record }) 
     expect(item.update.response.parse(record)).toEqual(record);
   });
 
+  it("writes ids in lowercase, so that the same id always compares as equal", () => {
+    const shouted = id.toUpperCase();
+
+    expect(item.pathFor(shouted)).toBe(`/api/${kind}/${id}`);
+    expect(item.read.response.parse({ ...record, id: shouted })).toEqual(record);
+  });
+
   it.each(["", "memlog", "../settings"])("makes no path from %j, which is not an id", (wrong) => {
     expect(() => item.pathFor(wrong)).toThrow();
   });

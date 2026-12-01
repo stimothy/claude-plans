@@ -14,6 +14,16 @@ const project = {
   repositoryPath: null,
 };
 const newProject = { shortName: "claude-plans", title: "Claude plans" };
+// Fields that neither a project nor a change to one may have.
+const wrongFields = [
+  { shortName: "Claude plans" },
+  { title: "   " },
+  { title: "Two\nlines" },
+  { title: "a".repeat(201) },
+  { description: "a".repeat(2001) },
+  { repositoryPath: "" },
+  { repositoryPath: "/two\nlines" },
+];
 
 describe("a project", () => {
   const { response } = projectsContract.item.read;
@@ -27,7 +37,7 @@ describe("a project", () => {
     { createdAt: "yesterday" },
     { updatedAt: "2026-11-30T06:30:00+02:00" },
     { archived: undefined },
-    { repositoryPath: "" },
+    ...wrongFields,
   ])("is not one with %j", (wrong) => {
     expect(response.safeParse({ ...project, ...wrong }).success).toBe(false);
   });
@@ -38,6 +48,10 @@ describe("a new project", () => {
 
   it("needs only a short name and a title", () => {
     expect(request.parse(newProject)).toEqual({ ...newProject, description: "", repositoryPath: null });
+  });
+
+  it.each(["shortName", "title"])("is refused without its %s", (field) => {
+    expect(request.safeParse({ ...newProject, [field]: undefined }).success).toBe(false);
   });
 
   it.each(["a", "plans-2", "a".repeat(64)])("may have the short name %j", (shortName) => {
@@ -60,6 +74,7 @@ describe("a new project", () => {
     { description: "a".repeat(2000) },
     { description: "Two\n\tlines" },
     { repositoryPath: "C:\\Users\\someone\\a project" },
+    { repositoryPath: "a".repeat(4096) },
   ])("may have %j", (field) => {
     expect(request.safeParse({ ...newProject, ...field }).success).toBe(true);
   });
@@ -69,6 +84,7 @@ describe("a new project", () => {
     { title: "a".repeat(201) },
     { title: "Two\nlines" },
     { title: "Two\u2028lines" },
+    { title: "Two\u2029lines" },
     { title: "An \u001B[31mescape" },
     { description: "a".repeat(2001) },
     { repositoryPath: "a".repeat(4097) },
@@ -88,7 +104,16 @@ describe("a change to a project", () => {
     { archived: true },
     { archived: false },
     { repositoryPath: null },
+    { repositoryPath: "/home/someone/claude-plans" },
   ])("may be %j, and changes nothing else", (change) => {
     expect(request.parse(change)).toEqual(change);
+  });
+
+  it("has the spaces around its title removed", () => {
+    expect(request.parse({ title: "  Plan Studio  " })).toEqual({ title: "Plan Studio" });
+  });
+
+  it.each(wrongFields)("may not be %j", (change) => {
+    expect(request.safeParse(change).success).toBe(false);
   });
 });
