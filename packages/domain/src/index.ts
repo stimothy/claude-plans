@@ -5,5 +5,7 @@
  */
 export * from "./health.ts";
 export * from "./page-colors.ts";
+export { idSchema, shortNameSchema } from "./planning/fields.ts";
+export * from "./planning/project.ts";
 export * from "./server.ts";
 export * from "./settings.ts";

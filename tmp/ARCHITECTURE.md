@@ -42,6 +42,7 @@ erDiagram
 
 ### Rows
 
+- Short names and titles are limited in form and length, as is a project's description (109, 110).
 - A project has a unique short name, a title, a description, whether it is archived, and optionally the path of
   its repository's main checkout, which for now no other project may have (68, 80).
 - A plan has a short name that is unique in the studio, a title, and a state: planning, implementing, done, or
@@ -61,12 +62,12 @@ erDiagram
 - Nothing deletes an entry or changes its wording (67, 99). An edit either adds a `replaces` link from a newer
   entry to an older one, such as when the newer one was added without it, or marks an assumption reviewed. It
   updates `updated_at` (101). How the mark is stored is left to the implementation.
-- Only a project with no plans, or a plan with no entries, can be deleted (68, 91).
+- Only a project with no plans, or a plan with no entries, can be deleted (68, 107).
 - Numbers are assigned and entries written in one transaction that holds the write lock (55).
 
 ## API
 
-REST, under `/api`. Paths name things by id (82, 92). A plan's path names no project, since it may cover several.
+REST, under `/api`. Paths name things by id (82, 108). A plan's path names no project, since it may cover several.
 
 | Path                                       | Use                                            |
 | ------------------------------------------ | ---------------------------------------------- |
