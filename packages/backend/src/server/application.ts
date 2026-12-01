@@ -12,6 +12,7 @@ import fastify, { type FastifyInstance } from "fastify";
 import { serveColorSettings } from "../color-settings/color-settings-api.ts";
 import { healthReport } from "../health/health-report.ts";
 import { servePage } from "../page/serve-page.ts";
+import { reasonFor } from "../refusals/refusal.ts";
 import { isFromThisServer } from "./request-protection.ts";
 
 /** What the server's APIs need. */
@@ -48,7 +49,7 @@ function handleErrors(application: FastifyInstance, log: Logger): void {
     if (status === 500) {
       log.error(`The server could not handle ${request.method} ${request.routeOptions.url ?? "a request"}`, error);
     }
-    return reply.code(status).send({ message: "The server could not handle the request." });
+    return reply.code(status).send({ message: reasonFor(error) ?? "The server could not handle the request." });
   });
 }
 

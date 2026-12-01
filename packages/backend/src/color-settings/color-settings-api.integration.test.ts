@@ -67,6 +67,23 @@ describe("the color settings API", () => {
     expect(readFileSync(file(), "utf8")).toBe("theme: system\n");
   });
 
+  it.each([
+    ["an unknown choice", '{"theme":"secret"}', /^theme: Invalid option/],
+    ["another setting", '{"secret":80}', /^The request body: It has a field that this API does not take/],
+    ["no change", "{}", /^The request body: Give at least one setting to change\.$/],
+    ["text that is not JSON", '{"secret', /^The request body is not valid JSON\.$/],
+  ])("says what is wrong with %s, quotes none of it, and logs none of it", async (_, body, message) => {
+    const { port } = await servers.start();
+
+    const answer = await change(port, body);
+
+    const answered = await answer.text();
+    expect(JSON.parse(answered)).toEqual({ message: expect.stringMatching(message) as unknown });
+    expect(JSON.stringify([answered, Object.values(servers.log).map((write) => write.mock.calls)])).not.toContain(
+      "secret",
+    );
+  });
+
   it("refuses a change that another website asks for", async () => {
     const { port } = await servers.start();
 

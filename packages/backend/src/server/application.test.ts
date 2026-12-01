@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { healthReport } from "../health/health-report.ts";
+import { Refusal } from "../refusals/refusal.ts";
 import { createApplication } from "./application.ts";
 import { isFromThisServer } from "./request-protection.ts";
 
@@ -44,15 +45,23 @@ describe("a request that fails", () => {
     expect(log.error.mock.calls).toEqual([["The server could not handle GET /api/health", failure]]);
   });
 
-  // An error about a request may quote it.
-  it("keeps what a faulty request's error says out of every log and the answer", async () => {
+  it.each<[string, Error, number, string]>([
+    ["gives the reason of a refusal", new Refusal(409, "It is taken."), 409, "It is taken."],
+    // An error about a request may quote it.
+    [
+      "keeps what a faulty request's error says out of the answer",
+      Object.assign(new Error("quoted from the request"), { statusCode: 400 }),
+      400,
+      "The server could not handle the request.",
+    ],
+  ])("%s, and logs nothing", async (_, failure, status, message) => {
     vi.mocked(isFromThisServer).mockImplementation(() => {
-      throw Object.assign(new Error("quoted from the request"), { statusCode: 400 });
+      throw failure;
     });
 
     const answer = await send("GET", "/api/health");
 
-    expect(answer).toEqual({ status: 400, body: '{"message":"The server could not handle the request."}' });
+    expect(answer).toEqual({ status, body: JSON.stringify({ message }) });
     expect(Object.values(log).flatMap((write) => write.mock.calls)).toEqual([]);
   });
 });

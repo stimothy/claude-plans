@@ -42,7 +42,7 @@ erDiagram
 
 ### Rows
 
-- Short names and titles are limited in form and length, as is a project's description (110, 112).
+- Short names and titles are limited in form and length, as is a project's description (112, 114).
 - A project has a unique short name, a title, a description, whether it is archived, and optionally the path of
   its repository's main checkout, which for now no other project may have (68, 80).
 - A plan has a short name that is unique in the studio, a title, and a state: planning, implementing, done, or
@@ -107,7 +107,7 @@ REST, under `/api`. Paths name things by id (82, 108). A plan's path names no pr
 - Every address in the app must load directly. The server serves the page's HTML only at the top address today,
   so it must also serve it at the new ones, with the saved colors, while unknown `/api` paths stay errors. The
   development server must behave the same.
-- Entry text is rendered as text, and nothing sets HTML from it (24).
+- Entry text is rendered as text, and nothing sets HTML from it (113).
 - The page makes no request that changes projects, plans, or logs (70).
 - Styles stay CSS Modules with the shared color variables, without a component library. A new library, such as
   one for routing, needs a reason.

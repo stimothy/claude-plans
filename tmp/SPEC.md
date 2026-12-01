@@ -98,7 +98,7 @@ Issues cite these identifiers, so an identifier is never reused.
 
 ### Safety
 
-- **S1** Entry text is never run as HTML, and never written to the application's diagnostic log files (24).
+- **S1** Entry text is never run as HTML, and never written to the application's diagnostic log files (113).
 - **S2** The server's existing request checks cover every new API.
 - **S3** An install keeps all earlier entries. This plan adds no backups (76).
 
