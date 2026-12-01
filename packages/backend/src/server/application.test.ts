@@ -32,6 +32,13 @@ async function send(method: "GET", url: string): Promise<{ status: number; body:
   return { status: answer.statusCode, body: answer.body };
 }
 
+async function expectUnlogged(url: string, status: number, message: string): Promise<void> {
+  const answer = await send("GET", url);
+
+  expect(answer).toEqual({ status, body: JSON.stringify({ message }) });
+  expect(Object.values(log).flatMap((write) => write.mock.calls)).toEqual([]);
+}
+
 describe("a request that fails", () => {
   it("is logged with its route and the error, and the answer does not say what went wrong", async () => {
     const failure = new Error("private detail");
@@ -59,9 +66,13 @@ describe("a request that fails", () => {
       throw failure;
     });
 
-    const answer = await send("GET", "/api/health");
-
-    expect(answer).toEqual({ status, body: JSON.stringify({ message }) });
-    expect(Object.values(log).flatMap((write) => write.mock.calls)).toEqual([]);
+    await expectUnlogged("/api/health", status, message);
   });
+});
+
+describe("a request for an address that the server does not have", () => {
+  it.each([
+    ["/api/nothing?name=secret", 404, "The server has nothing at this address."],
+    ["/api/%secret", 400, "The server cannot read this address."],
+  ])("is answered without repeating %s", expectUnlogged);
 });

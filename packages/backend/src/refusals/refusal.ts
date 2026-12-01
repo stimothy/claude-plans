@@ -40,11 +40,20 @@ function problem({ code, path, message }: z.core.$ZodIssue): string {
   return `${where}: ${code === "unrecognized_keys" ? "It has a field that this API does not take." : message}`;
 }
 
+// A long list can be wrong in as many places as it is long.
+const told = 5;
+
+function problems(issues: readonly z.core.$ZodIssue[]): string {
+  const more = issues.length - told;
+  const first = issues.slice(0, told).map(problem);
+  return [...first, ...(more > 0 ? [`and ${String(more)} more.`] : [])].join("; ");
+}
+
 /** Returns a request body as its schema gives it, or refuses the request, saying what is wrong. */
 export function parseBody<Schema extends z.ZodType>(schema: Schema, body: unknown): z.output<Schema> {
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    throw new Refusal(400, parsed.error.issues.map(problem).join("; "));
+    throw new Refusal(400, problems(parsed.error.issues));
   }
   return parsed.data;
 }

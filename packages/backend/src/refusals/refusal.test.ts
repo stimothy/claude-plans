@@ -15,8 +15,17 @@ function refusalFor(body: unknown): unknown {
 }
 
 describe("parseBody", () => {
-  it("returns a body that the schema accepts", () => {
-    expect(parseBody(schema, { name: "abc" })).toEqual({ name: "abc" });
+  it("returns a body as the schema gives it", () => {
+    expect(parseBody(z.object({ name: z.string().trim() }), { name: " abc " })).toEqual({ name: "abc" });
+  });
+
+  it.each([
+    [5, /^tags\.0: [^;]*(; tags\.\d: [^;]*){4}$/],
+    [500_000, /; tags\.4: [^;]*; and 499995 more\.$/],
+  ])("says only the first five of %i things that are wrong, and how many more there are", (wrong, message) => {
+    const refusal = refusalFor({ name: "abc", tags: Array.from({ length: wrong }, () => 1) });
+
+    expect(refusal).toMatchObject({ statusCode: 400, message: expect.stringMatching(message) as unknown });
   });
 
   it.each([
