@@ -43,8 +43,8 @@ Issues cite these identifiers, so an identifier is never reused.
 - **P2** A plan covers one or more projects. It owns one log, which no other plan shares (45, 85).
 - **P3** A project can be matched to a Git repository, so that commands run there need not name it. For now, no
   two projects match the same one (64, 80).
-- **P4** Projects and plans can be archived. Only empty ones can be deleted (68, 91).
-- **P5** A plan is planning, implementing, done, or archived (74, 91).
+- **P4** Projects and plans can be archived. Only empty ones can be deleted (68, 107).
+- **P5** A plan is planning, implementing, done, or archived (74, 107).
 - **P6** A plan's short name is unique in the studio. Its projects can change, but one always remains (85, 86).
 
 ### The log
@@ -75,7 +75,7 @@ Issues cite these identifiers, so an identifier is never reused.
 - **C6** Help is short and split by command group. An error is brief and says what to do next (9, 63).
 - **C7** Tests hold each command's output to limits on characters. Claude can ask for more (9, 77).
 - **C8** Claude works with full ids, whose token cost is measured. Names and entry numbers are shown as
-  references for people (82, 92, 103).
+  references for people (82, 103, 108).
 - **C9** The command group for entries is `log` (69).
 
 ### The web page

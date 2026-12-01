@@ -96,8 +96,8 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:29 UTC | 88 | decision | The exemption from size and lint rules stays for now, for Markdown in the top-level tmp/ only, which the secret scan still covers, until what these files do has become usable parts of Plan Studio. Replaces 50. |
 | 2026-11-29 07:29 UTC | 89 | decision | The application is called Plan Studio. The repository is still claude-plans. |
 | 2026-11-29 07:29 UTC | 90 | assumption | The server sends server-sent events that say only what changed: a project, a plan, or a log. The page then fetches it, and after reconnecting fetches its lists and the open log's changes again. |
-| 2026-11-29 07:29 UTC | 91 | assumption | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. |
-| 2026-11-29 07:29 UTC | 92 | assumption | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. |
+| 2026-11-29 07:29 UTC | ~~91~~ | ~~assumption~~ | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. |
+| 2026-11-29 07:29 UTC | ~~92~~ | ~~assumption~~ | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. |
 | 2026-11-29 07:29 UTC | 93 | assumption | Every type records who made it. For a question, that is who raised it, which is separate from who must answer. |
 | 2026-11-29 07:29 UTC | ~~94~~ | ~~question~~ | For the user: may an edit change an entry's wording? Recommended: no. An edit only marks an entry replaced, and a wording change is a new entry, so history is never lost. |
 | 2026-11-29 07:29 UTC | ~~95~~ | ~~question~~ | For the user: does the name Plan Studio also rename the claude-plans command, packages, and data directory? Recommended: no, only the name that people see. |
@@ -112,3 +112,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:48 UTC | 104 | decision | The backend stores the logs, and the claude-plans command creates, reads, and edits them through the backend. Claude is meant to use it. Replaces 8, as 67 changed it. |
 | 2026-11-29 07:48 UTC | 105 | assumption | A replaced question that nothing resolved is no longer open. The entry that replaced it, such as a reworded question or a stated removal, takes its place. |
 | 2026-11-29 07:48 UTC | 106 | assumption | A cut list of changes is in the order of the changes and says where to continue without skipping any. It does not print the log's latest change number while changes remain. |
+| 2026-12-01 03:51 UTC | 107 | decision | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. Replaces 91, which the user confirmed. |
+| 2026-12-01 03:51 UTC | 108 | decision | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. Replaces 92, which the user confirmed. |
+| 2026-12-01 03:51 UTC | 109 | assumption | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. |
+| 2026-12-01 03:51 UTC | 110 | assumption | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. |

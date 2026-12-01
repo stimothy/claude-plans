@@ -56,7 +56,7 @@ The new commands join `install`, `start`, `stop`, and `health`.
 | `log edit <id>`                       | A mark, replaced or reviewed. There is no `log delete`       |
 
 Inside a project's repository, a new plan covers that project, and `plan list` shows the plans that cover it.
-Claude passes ids, and each result also shows the number or name that the user would say (82, 92). In this
+Claude passes ids, and each result also shows the number or name that the user would say (82, 108). In this
 example, `<plan-id>` and the others stand for UUIDs:
 
 ```console

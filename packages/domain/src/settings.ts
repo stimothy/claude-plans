@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { changeSchema } from "./change-schema.ts";
+
 /** Checks a theme. With "system", the web page follows the operating system. */
 export const themeSchema = z.enum(["system", "light", "dark"]);
 
@@ -15,10 +17,10 @@ export type ColorSettings = z.infer<typeof colorSettingsSchema>;
 /** The colors that apply until the user chooses others. */
 export const defaultColorSettings: Readonly<ColorSettings> = { theme: "system", colorVision: "default" };
 
-// A misspelled or unknown setting is an error, so that it is not silently dropped.
-const colorSettingsUpdateSchema = z
-  .strictObject({ theme: themeSchema.exactOptional(), colorVision: colorVisionSchema.exactOptional() })
-  .refine((update) => Object.keys(update).length > 0, "Give at least one setting to change.");
+const colorSettingsUpdateSchema = changeSchema(
+  { theme: themeSchema.exactOptional(), colorVision: colorVisionSchema.exactOptional() },
+  "Give at least one setting to change.",
+);
 
 /** A change to one or more of the color settings. */
 export type ColorSettingsUpdate = z.infer<typeof colorSettingsUpdateSchema>;
