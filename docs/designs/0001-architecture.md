@@ -41,8 +41,8 @@ adjusting the plan. Two questions are open:
 
 The application's code lives in npm workspaces under `packages/`. There are five: `domain`, `backend`,
 `cli`, `logging`, and `frontend`. `domain` defines the health report, the color settings, and what a client needs
-to start, find, and stop the server, with the path and method of each API. It also defines projects and
-their API, which the server does not serve yet. It also defines how the web page's HTML
+to start, find, and stop the server, with the path and method of each API. It also defines projects, plans,
+and their APIs, which the server does not serve yet. It also defines how the web page's HTML
 names the colors to show. The definitions of the data are Zod schemas, so a program can check what it receives and
 get its TypeScript type from the same place.
 
