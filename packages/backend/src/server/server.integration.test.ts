@@ -6,6 +6,7 @@ import { healthContract, serverContract, serverRecordSchema } from "@claude-plan
 import { expect, it } from "vitest";
 
 import { migrate } from "../database/migrate.ts";
+import { migrations } from "../database/migrations/index.ts";
 import { useTestServers } from "./test-servers.ts";
 
 const { directory, log, start, send, shutDown } = useTestServers();
@@ -20,7 +21,7 @@ it("reports its health, the application's version, and the database", async () =
 
   const answer = await send(port, "GET", healthContract.path);
 
-  const database = { accessible: true, migrationVersion: 0 };
+  const database = { accessible: true, migrationVersion: migrations.length };
   expect(answer).toEqual({ status: 200, body: { status: "ok", version: "1.2.3", database } });
 });
 

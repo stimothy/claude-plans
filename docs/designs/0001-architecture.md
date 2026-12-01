@@ -30,11 +30,11 @@ not made to be hosted.
 
 ## Where it is heading
 
-None of this is designed yet. The studio is expected to become the way the maintainer writes specifications for
-future changes: the maintainer comments on parts of a plan, and Claude watches those threads and answers by
-adjusting the plan. Two questions are open:
+Apart from the tables for projects and plans under "Database", none of this is built yet. The studio is expected
+to become the way the maintainer writes specifications for future changes: the maintainer comments on parts of a
+plan, and Claude watches those threads and answers by adjusting the plan. Two questions are open:
 
-- What should plans contain, how should they be stored, and are YAML files their source?
+- What should plans contain? They are to be stored in the database, with no YAML files as their source.
 - How should comments, events, and Claude's watching of threads work?
 
 ## Packages
@@ -85,8 +85,15 @@ server holds, so that it never changes a database in use. It can also check, cha
 is not newer than the application. [SQLite through node:sqlite](../adrs/0001-sqlite-through-node-sqlite.md) and
 [Forward-only migrations](../adrs/0002-forward-only-migrations.md) record the main choices.
 
-The schema version is the number of the last migration that ran. There are no migrations yet, so a new database
-holds only the table that tracks them, at version 0. Reading the version opens the database read-only and never
+The first migration makes the tables for projects, plans, and which projects each plan covers, which nothing
+reads or writes yet. In each, `id` is the primary key, and `created_at` and `updated_at` are UTC times to the
+millisecond. They have no defaults, because the backend is to make all three. The database keeps short names
+unique among projects and among plans, and lets no two projects have the same repository path. Deleting a plan
+removes its links to projects, but a project that a plan covers cannot be deleted. That a plan covers at least one
+project is not something these tables can hold to.
+
+The schema version is the number of the last migration that ran. Before the first, a database holds only the table
+that tracks them, at version 0. Reading the version opens the database read-only and never
 creates one, so that a check of its health cannot set it up. It tells a database that was never set up apart from
 one at version 0.
 

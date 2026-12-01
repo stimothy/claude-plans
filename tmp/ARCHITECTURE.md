@@ -38,11 +38,11 @@ erDiagram
 - Times have millisecond precision. Node 24.18.0 with SQLite 3.53.1 was tried: SQLite's `strftime` and
   `unixepoch` and JavaScript's `Date` gave milliseconds. Node's `performance` timer gave finer digits, but it is
   designed not to follow later changes to the system clock. A time is stored as text such as
-  `2026-11-29T06:30:00.123Z`, and the migration tracking table stays unchanged (84).
+  `2026-11-29T06:30:00.123Z`, and the migration tracking table stays unchanged (111).
 
 ### Rows
 
-- Short names and titles are limited in form and length, as is a project's description (109, 110).
+- Short names and titles are limited in form and length, as is a project's description (110, 112).
 - A project has a unique short name, a title, a description, whether it is archived, and optionally the path of
   its repository's main checkout, which for now no other project may have (68, 80).
 - A plan has a short name that is unique in the studio, a title, and a state: planning, implementing, done, or

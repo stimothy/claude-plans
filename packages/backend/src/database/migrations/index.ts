@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import type { Migration } from "../migration.ts";
+import { projectsAndPlans } from "./0001-projects-and-plans.ts";
 
-/** Every migration. There are none yet, so a new database has only the table that tracks them. */
-export const migrations: readonly Migration[] = [];
+/** Every migration. A new one goes at the end, with the next number. */
+export const migrations: readonly Migration[] = [projectsAndPlans];
