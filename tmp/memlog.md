@@ -120,3 +120,4 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-01 05:36 UTC | 112 | decision | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. Replaces 109, which the user confirmed. |
 | 2026-12-01 05:58 UTC | 113 | decision | Entry text is shown as plain text, never as HTML, and is never written to the studio's logs. Replaces 24, which the user confirmed. |
 | 2026-12-01 05:58 UTC | 114 | decision | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. Replaces 110, which the user confirmed. |
+| 2026-12-01 06:00 UTC | 115 | assumption | A project's repository path must name an existing directory when it is set. The backend saves it as the disk spells it, with links followed, so one directory cannot be two projects' under two spellings. |

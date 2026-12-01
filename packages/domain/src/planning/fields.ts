@@ -5,8 +5,17 @@
  */
 import { z } from "zod";
 
-/** Checks text that stays on one line: it has no control characters and no line or paragraph separators. */
-export const oneLine = /^[^\p{Cc}\p{Zl}\p{Zp}]*$/u;
+/**
+ * Checks text that has no half of a character pair, which the database would save as another character. Matching
+ * by code point, a whole pair is one character, and only a half is of this kind.
+ */
+export const wholeCharacters = /^\P{Cs}*$/u;
+
+/**
+ * Checks text that stays on one line: it has no control characters, no line or paragraph separators, and no half
+ * of a character pair.
+ */
+export const oneLine = /^[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}]*$/u;
 
 /** Checks an id, and writes it in lowercase, so that the same id always compares as equal. */
 export const idSchema = z.uuid().toLowerCase();

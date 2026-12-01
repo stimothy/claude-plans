@@ -77,3 +77,15 @@ describe("a new project", () => {
     expect(request.safeParse({ ...newProject, ...field }).success).toBe(false);
   });
 });
+
+// SQLite would save half of a character pair as another character, so what is read would not be what was sent.
+describe("text with half of a character pair", () => {
+  const project = { shortName: "studio", title: "A project" };
+  const accepts = (field: string, text: string): boolean =>
+    projectsContract.create.request.safeParse({ ...project, [field]: text }).success;
+
+  it.each(["title", "description", "repositoryPath"])("is refused as a %s, and a whole pair is not", (field) => {
+    expect(accepts(field, "cut \ud83d")).toBe(false);
+    expect(accepts(field, "whole \ud83d\ude00")).toBe(true);
+  });
+});

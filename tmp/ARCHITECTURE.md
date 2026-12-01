@@ -44,7 +44,8 @@ erDiagram
 
 - Short names and titles are limited in form and length, as is a project's description (112, 114).
 - A project has a unique short name, a title, a description, whether it is archived, and optionally the path of
-  its repository's main checkout, which for now no other project may have (68, 80).
+  its repository's main checkout, which for now no other project may have (68, 80). The path is saved as the
+  disk spells it (115).
 - A plan has a short name that is unique in the studio, a title, and a state: planning, implementing, done, or
   archived. It covers at least one project (74, 85, 86).
 - An entry has its plan, number, type, summary, detail, maker (`user` or `claude`), and for a question, who must

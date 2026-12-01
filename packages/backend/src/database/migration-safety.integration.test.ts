@@ -1,12 +1,17 @@
 // What must stay safe when a migration is interrupted, rebuilds a table, or shares the database.
-import { DatabaseSync } from "node:sqlite";
-
 import { expect, it, vi } from "vitest";
 
 import { migrate } from "./migrate.ts";
 import type { Migration } from "./migration.ts";
-import { databaseFile, readSchemaVersion } from "./schema-version.ts";
-import { interruptedDatabase, queryRows, statements, step, useTestDirectory } from "./test-database.ts";
+import { readSchemaVersion } from "./schema-version.ts";
+import {
+  interruptedDatabase,
+  queryRows,
+  startWritingAsAnother,
+  statements,
+  step,
+  useTestDirectory,
+} from "./test-database.ts";
 
 const directory = useTestDirectory();
 
@@ -54,11 +59,9 @@ it("undoes a migration that leaves a row referring to nothing", () => {
 
 it("keeps other programs from writing while a migration runs", () => {
   const checkLock = step(1, () => {
-    const other = new DatabaseSync(databaseFile(directory()), { timeout: 0 });
     expect(() => {
-      other.exec("BEGIN IMMEDIATE");
+      startWritingAsAnother(directory());
     }).toThrow("database is locked");
-    other.close();
   });
 
   expect(migrate(directory(), [checkLock])).toBe(1);

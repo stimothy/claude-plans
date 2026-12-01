@@ -9,6 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Migration } from "./migration.ts";
 import { migrations } from "./migrations/index.ts";
 import { requireSupportedDatabase } from "./readiness.ts";
+import { inTransaction } from "../records/records.ts";
 import { busyTimeoutMilliseconds, databaseFile, versionOf } from "./schema-version.ts";
 
 const trackingTable = `
@@ -22,20 +23,6 @@ const trackingTable = `
 function checkNumbers(list: readonly Migration[]): void {
   if (list.some((migration, position) => migration.version !== position + 1)) {
     throw new Error("Migrations must be numbered 1, 2, 3, and so on, in order.");
-  }
-}
-
-function inTransaction(database: DatabaseSync, change: () => void): void {
-  // Taking the write lock at the start keeps another program from changing what is read here.
-  database.exec("BEGIN IMMEDIATE");
-  try {
-    change();
-    database.exec("COMMIT");
-  } catch (error) {
-    if (database.isTransaction) {
-      database.exec("ROLLBACK");
-    }
-    throw error;
   }
 }
 
