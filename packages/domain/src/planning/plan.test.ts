@@ -67,6 +67,10 @@ describe("the plans API", () => {
     expect(list.query.parse(query)).toEqual(query);
   });
 
+  it("narrows by the id in lowercase, as the backend stores it", () => {
+    expect(list.query.parse({ projectId: projectId.toUpperCase() })).toEqual({ projectId });
+  });
+
   it.each([{ projectId: "claude-plans" }, { state: "done" }])("refuses the query %j", (query) => {
     expect(list.query.safeParse(query).success).toBe(false);
   });
