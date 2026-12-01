@@ -71,12 +71,6 @@ describe("the color settings API", () => {
       "application/xml",
       { status: 415, message: /^Send the request body as JSON\.$/ },
     ],
-    [
-      "too large a body",
-      `{"theme":"${"secret".repeat(200_000)}"}`,
-      json,
-      { status: 413, message: /^The request body is too large\.$/ },
-    ],
   ])("refuses %s, says why, and saves, quotes, and logs nothing of it", async (_, body, type, expected) => {
     saveFile("theme: system\n");
     const { port } = await servers.start();
@@ -89,6 +83,19 @@ describe("the color settings API", () => {
     expect(JSON.parse(answered)).toEqual({ message: expect.stringMatching(expected.message) as unknown });
     const written = Object.values(servers.log).map((write) => write.mock.calls);
     expect(JSON.stringify([answered, written])).not.toContain("secret");
+    expect(readFileSync(file(), "utf8")).toBe("theme: system\n");
+  });
+
+  // The server refuses by the length that a request declares, and then closes the connection. A test that also sent
+  // so large a body would race that, and could see the connection reset in place of the answer.
+  it("refuses a body that is declared too large, and says why", async () => {
+    saveFile("theme: system\n");
+    const { port } = await servers.start();
+    const headers = { "content-type": "application/json", "content-length": "2000000" };
+
+    const answer = await servers.send(port, settingsContract.update.method, settingsContract.path, headers);
+
+    expect(answer).toEqual({ status: 413, body: { message: "The request body is too large." } });
     expect(readFileSync(file(), "utf8")).toBe("theme: system\n");
   });
 

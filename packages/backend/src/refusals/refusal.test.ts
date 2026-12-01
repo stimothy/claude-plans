@@ -21,7 +21,8 @@ describe("parseBody", () => {
 
   it.each([
     [5, /^tags\.0: [^;]*(; tags\.\d: [^;]*){4}$/],
-    [500_000, /; tags\.4: [^;]*; and 499995 more\.$/],
+    [6, /; tags\.4: [^;]*; and 1 more\.$/],
+    [15, /; tags\.4: [^;]*; and 10 more\.$/],
   ])("says only the first five of %i things that are wrong, and how many more there are", (wrong, message) => {
     const refusal = refusalFor({ name: "abc", tags: Array.from({ length: wrong }, () => 1) });
 
