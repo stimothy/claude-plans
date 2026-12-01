@@ -30,11 +30,11 @@ not made to be hosted.
 
 ## Where it is heading
 
-None of this is designed yet. The studio is expected to become the way the maintainer writes specifications for
-future changes: the maintainer comments on parts of a plan, and Claude watches those threads and answers by
-adjusting the plan. Two questions are open:
+Apart from the tables for projects and plans under "Database", none of this is built yet. The studio is expected
+to become the way the maintainer writes specifications for future changes: the maintainer comments on parts of a
+plan, and Claude watches those threads and answers by adjusting the plan. Two questions are open:
 
-- What should plans contain, how should they be stored, and are YAML files their source?
+- What should plans contain? They are to be stored in the database, with no YAML files as their source.
 - How should comments, events, and Claude's watching of threads work?
 
 ## Packages

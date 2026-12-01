@@ -11,7 +11,7 @@ import { databaseFile, readSchemaVersion } from "../schema-version.ts";
 import { queryRows, useTestDirectory } from "../test-database.ts";
 import { migrations } from "./index.ts";
 
-type Row = Readonly<Record<string, string | number | null>>;
+type Row = Readonly<Record<string, string | number | Uint8Array | null>>;
 
 const directory = useTestDirectory();
 const time = "2026-01-02T03:04:05.006Z";
@@ -81,6 +81,28 @@ describe("the tables for projects and plans", () => {
         insert(table, without);
       }, column).toThrow(`NOT NULL constraint failed: ${table}.${column}`);
     }
+  });
+
+  it.each(tables)("needs every value of a %s but a repository path", (table, row) => {
+    insertEnds();
+
+    for (const column of Object.keys(row("new")).filter((name) => name !== "repository_path")) {
+      expect(() => {
+        insert(table, { ...row("new"), [column]: null });
+      }, column).toThrow(`NOT NULL constraint failed: ${table}.${column}`);
+    }
+  });
+
+  it.each([
+    ["project", project, "title"],
+    ["plan", plan, "title"],
+    ["project_plan", link, "id"],
+  ] as const)("takes only text where a %s holds text", (table, row, column) => {
+    insertEnds();
+
+    expect(() => {
+      insert(table, { ...row("new"), [column]: new Uint8Array([1]) });
+    }).toThrow(`cannot store BLOB value in TEXT column ${table}.${column}`);
   });
 
   it.each(tables)("tells each row of a %s apart by its id", (table, row) => {
