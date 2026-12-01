@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 
-import { useExistingDatabase } from "./schema-version.ts";
+import { useExistingDatabase } from "../database/schema-version.ts";
 
 /** Runs a change in a transaction, which is saved only if all of it succeeds. */
 export function inTransaction<Result>(database: DatabaseSync, change: () => Result): Result {

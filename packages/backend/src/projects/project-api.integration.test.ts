@@ -1,5 +1,7 @@
-import { mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join, parse } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { inspect } from "node:util";
 
 import { type Project, projectSchema, projectsContract } from "@claude-plans/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -95,16 +97,79 @@ describe("a project's repository path", () => {
     expect(answer).toEqual({ status: 409, body: { message: "Another project has this repository path." } });
   });
 
-  it.each(["relative", "missing", "a file"])("must be the full path of a directory, not %s", async (kind) => {
-    const file = join(servers.directory(), "..", "file");
-    writeFileSync(file, "");
-    const wrong = { relative: ".", missing: join(file, "..", "secret"), "a file": file }[kind];
+  it("is saved in the disk's letter case, where the disk ignores case", async () => {
+    const path = repository("checkout");
+    const typed = join(path, "..", "CHECKOUT");
+    const found = existsSync(typed);
 
-    const answer = await send("POST", projectsContract.path, { shortName: "s", title: "T", repositoryPath: wrong });
+    const answer = await send("POST", projectsContract.path, { shortName: "s", title: "T", repositoryPath: typed });
 
-    const message = "A repository path must be the full path of a directory on this computer.";
-    expect(answer).toEqual({ status: 400, body: { message } });
-    expect(await listed()).toEqual([]);
+    expect(answer).toMatchObject(found ? { status: 201, body: { repositoryPath: path } } : { status: 400 });
+  });
+
+  it("stays one project's when its directory is renamed and a link is left in its place", async () => {
+    const old = repository("before");
+    await create("first", { repositoryPath: old });
+    const renamed = join(old, "..", "after");
+    renameSync(old, renamed);
+    symlinkSync(renamed, old, "junction");
+
+    const answer = await send("POST", projectsContract.path, { shortName: "s", title: "T", repositoryPath: renamed });
+
+    expect(answer).toEqual({ status: 409, body: { message: "Another project has this repository path." } });
+  });
+
+  // Elsewhere a full path names no drive, but on Windows the server's current drive would be taken.
+  it("must name its drive where paths have drives", async () => {
+    const path = repository("checkout");
+    const windows = process.platform === "win32";
+    const driveless = windows ? path.slice(parse(path).root.length - 1) : path;
+
+    const answer = await send("POST", projectsContract.path, { shortName: "s", title: "T", repositoryPath: driveless });
+
+    expect(answer.status).toBe(windows ? 400 : 201);
+  });
+
+  it.each(["relative", "missing", "a file", "unholdable"])(
+    "must be the full path of a directory, not %s",
+    async (kind) => {
+      const file = join(servers.directory(), "..", "file");
+      writeFileSync(file, "");
+      // A clean link can lead to a name with a line separator, which a project cannot hold.
+      const unholdable = join(file, "..", "link");
+      symlinkSync(repository("two\u2028lines"), unholdable, "junction");
+      const wrong = { relative: ".", missing: join(file, "..", "secret"), "a file": file, unholdable }[kind];
+
+      const answer = await send("POST", projectsContract.path, { shortName: "s", title: "T", repositoryPath: wrong });
+
+      const message = "A repository path must be the full path of a directory on this computer.";
+      expect(answer).toEqual({ status: 400, body: { message } });
+      expect(await listed()).toEqual([]);
+    },
+  );
+});
+
+// Something other than this server may have written a row.
+describe("a stored project", () => {
+  function changeStored(project: Project, assignment: string): void {
+    const database = new DatabaseSync(databaseFile(servers.directory()));
+    database.prepare(`UPDATE project SET ${assignment} WHERE id = ?`).run(project.id);
+    database.close();
+  }
+
+  it("is read as it is stored", async () => {
+    const created = await create("studio");
+    changeStored(created, "archived = 1");
+
+    expect(await listed()).toEqual([{ ...created, archived: true }]);
+  });
+
+  it("is not served when it is not a valid project", async () => {
+    const created = await create("studio");
+    changeStored(created, "short_name = 'Not Valid'");
+
+    expect(await send("GET", at(created.id))).toMatchObject({ status: 500 });
+    expect(servers.log.error).toHaveBeenCalledOnce();
   });
 });
 
@@ -142,6 +207,6 @@ describe("a project request that is refused", () => {
 
     expect(answer).toEqual({ status: 500, body: { message: "The server could not handle the request." } });
     expect(servers.log.error).toHaveBeenCalledOnce();
-    expect(JSON.stringify(servers.log.error.mock.calls)).not.toMatch(/secret/i);
+    expect(inspect(servers.log.error.mock.calls, { depth: null })).not.toMatch(/secret/i);
   });
 });

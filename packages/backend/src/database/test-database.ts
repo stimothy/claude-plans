@@ -59,6 +59,16 @@ export function interruptedDatabase(dataDirectory: string): string {
   return crashed;
 }
 
+/** Tries to start writing to the database as another program would, without waiting for any lock. */
+export function startWritingAsAnother(dataDirectory: string): void {
+  const other = new DatabaseSync(databaseFile(dataDirectory), { timeout: 0 });
+  try {
+    other.exec("BEGIN IMMEDIATE");
+  } finally {
+    other.close();
+  }
+}
+
 /** Returns the rows that a query finds in the database in a data directory. */
 export function queryRows(dataDirectory: string, sql: string): unknown[] {
   const database = new DatabaseSync(databaseFile(dataDirectory), { readOnly: true });

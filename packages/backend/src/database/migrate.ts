@@ -9,7 +9,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Migration } from "./migration.ts";
 import { migrations } from "./migrations/index.ts";
 import { requireSupportedDatabase } from "./readiness.ts";
-import { inTransaction } from "./records.ts";
+import { inTransaction } from "../records/records.ts";
 import { busyTimeoutMilliseconds, databaseFile, versionOf } from "./schema-version.ts";
 
 const trackingTable = `

@@ -137,7 +137,7 @@ write is interrupted, the report says the same until something opens the databas
 
 `/api/projects` lists and creates projects, and `/api/projects/{id}` reads one. A repository path must be the full
 path of a directory that is there when the path is set. It is saved as the disk spells it, with links followed, so
-that no two projects can have one directory under two spellings. Each request opens the database for itself, and
+that two spellings of a directory cannot give it to two projects. Each request opens the database for itself, and
 a change is one transaction.
 
 A request that fails because of what it asks is answered with a reason in the server's own words, which quote

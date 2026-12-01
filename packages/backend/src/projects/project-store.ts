@@ -8,11 +8,11 @@ import type { DatabaseSync } from "node:sqlite";
 import { idSchema, type Project, projectSchema, type projectsContract } from "@claude-plans/domain";
 import type { z } from "zod";
 
-import { newMetadata } from "../database/records.ts";
+import { newMetadata } from "../records/records.ts";
 import { Refusal } from "../refusals/refusal.ts";
-import { repositoryPathOnDisk } from "./repository-path.ts";
+import { repositoryPathOnDisk, spellingNow } from "./repository-path.ts";
 
-type NewProject = z.output<typeof projectsContract.create.request>;
+type ParsedProject = z.output<typeof projectsContract.create.request>;
 
 const select = `
   SELECT id, created_at AS createdAt, updated_at AS updatedAt, short_name AS shortName, title, description,
@@ -42,20 +42,20 @@ export function findProject(database: DatabaseSync, id: string): Project {
 
 // The database refuses these too, but does not say which in words for a client.
 function requireUnshared(database: DatabaseSync, { id, shortName, repositoryPath }: Project): void {
-  const unshared = [
-    ["short_name", shortName, "short name"],
-    ["repository_path", repositoryPath, "repository path"],
-  ] as const;
-  for (const [column, value, name] of unshared) {
-    // No value equals null, so any number of projects can have no repository path.
-    if (database.prepare(`SELECT 1 FROM project WHERE ${column} = ? AND id <> ?`).get(value, id) !== undefined) {
-      throw new Refusal(409, `Another project has this ${name}.`);
-    }
+  if (database.prepare("SELECT 1 FROM project WHERE short_name = ? AND id <> ?").get(shortName, id) !== undefined) {
+    throw new Refusal(409, "Another project has this short name.");
+  }
+  // A saved path is compared as the disk spells it now, which the database cannot do.
+  const others = database.prepare("SELECT repository_path AS path FROM project WHERE id <> ?").all(id);
+  const taken = ({ path }: Record<string, unknown>): boolean =>
+    typeof path === "string" && spellingNow(path) === repositoryPath;
+  if (others.some(taken)) {
+    throw new Refusal(409, "Another project has this repository path.");
   }
 }
 
 /** Creates a project. */
-export function createProject(database: DatabaseSync, { repositoryPath, ...given }: NewProject): Project {
+export function createProject(database: DatabaseSync, { repositoryPath, ...given }: ParsedProject): Project {
   const project = {
     ...newMetadata(),
     ...given,

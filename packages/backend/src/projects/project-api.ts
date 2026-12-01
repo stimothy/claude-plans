@@ -6,7 +6,7 @@
 import { projectsContract } from "@claude-plans/domain";
 import type { FastifyInstance } from "fastify";
 
-import { changeRecords, readRecords } from "../database/records.ts";
+import { changeRecords, readRecords } from "../records/records.ts";
 import { parseBody } from "../refusals/refusal.ts";
 import { createProject, findProject, listProjects } from "./project-store.ts";
 
