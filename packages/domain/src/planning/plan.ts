@@ -1,0 +1,70 @@
+import { z } from "zod";
+
+import { changeSchema } from "../change-schema.ts";
+import { idSchema, metadataShape, shortNameSchema, titleSchema } from "./fields.ts";
+import { resourceContract } from "./resource-contract.ts";
+
+/** Checks a plan's state. Any state can change to any other. */
+export const planStateSchema = z.enum(["planning", "implementing", "done", "archived"]);
+
+/** Where a plan stands. */
+export type PlanState = z.infer<typeof planStateSchema>;
+
+/** The state of a new plan. */
+export const initialPlanState: PlanState = "planning";
+
+// A plan always covers a project, and covers none twice.
+const projectIdsSchema = z
+  .array(idSchema)
+  .min(1)
+  .refine((ids) => new Set(ids).size === ids.length, "Name each project once.");
+
+/** Checks a plan. The backend refuses a short name that another plan has. */
+export const planSchema = z.object({
+  ...metadataShape,
+  shortName: shortNameSchema,
+  title: titleSchema,
+  state: planStateSchema,
+  /** The projects that the plan covers. */
+  projectIds: projectIdsSchema,
+});
+
+/** A plan, which covers one or more projects. */
+export type Plan = z.infer<typeof planSchema>;
+
+const newPlanSchema = z.strictObject({
+  shortName: shortNameSchema,
+  title: titleSchema,
+  projectIds: projectIdsSchema,
+});
+
+/** What a client sends to create a plan. */
+export type NewPlan = z.input<typeof newPlanSchema>;
+
+const planChangeSchema = changeSchema(
+  {
+    shortName: shortNameSchema.exactOptional(),
+    title: titleSchema.exactOptional(),
+    state: planStateSchema.exactOptional(),
+    /** All of the projects that the plan covers from now on. */
+    projectIds: projectIdsSchema.exactOptional(),
+  },
+  "Give at least one thing to change.",
+);
+
+/** A change to a plan. */
+export type PlanChange = z.input<typeof planChangeSchema>;
+
+const contract = resourceContract("/api/plans", {
+  item: planSchema,
+  list: z.object({ plans: z.array(planSchema) }),
+  create: newPlanSchema,
+  change: planChangeSchema,
+});
+
+/** The API for plans. A plan's path names no project, since it may cover several. */
+export const plansContract = {
+  ...contract,
+  /** The list can be narrowed to the plans that cover one project. */
+  list: { ...contract.list, query: z.strictObject({ projectId: idSchema.exactOptional() }) },
+} as const;

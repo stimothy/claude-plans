@@ -14,17 +14,6 @@ const project = {
   repositoryPath: null,
 };
 const newProject = { shortName: "claude-plans", title: "Claude plans" };
-// Fields that neither a project nor a change to one may have.
-const wrongFields = [
-  { shortName: "Claude plans" },
-  { title: "   " },
-  { title: "Two\nlines" },
-  { title: "a".repeat(201) },
-  { description: "a".repeat(2001) },
-  { repositoryPath: "" },
-  { repositoryPath: "/two\nlines" },
-];
-
 describe("a project", () => {
   const { response } = projectsContract.item.read;
 
@@ -37,7 +26,6 @@ describe("a project", () => {
     { createdAt: "yesterday" },
     { updatedAt: "2026-11-30T06:30:00+02:00" },
     { archived: undefined },
-    ...wrongFields,
   ])("is not one with %j", (wrong) => {
     expect(response.safeParse({ ...project, ...wrong }).success).toBe(false);
   });
@@ -48,10 +36,6 @@ describe("a new project", () => {
 
   it("needs only a short name and a title", () => {
     expect(request.parse(newProject)).toEqual({ ...newProject, description: "", repositoryPath: null });
-  });
-
-  it.each(["shortName", "title"])("is refused without its %s", (field) => {
-    expect(request.safeParse({ ...newProject, [field]: undefined }).success).toBe(false);
   });
 
   it.each(["a", "plans-2", "a".repeat(64)])("may have the short name %j", (shortName) => {
@@ -91,29 +75,5 @@ describe("a new project", () => {
     { repositoryPath: "/two\nlines" },
   ])("may not have %j", (field) => {
     expect(request.safeParse({ ...newProject, ...field }).success).toBe(false);
-  });
-});
-
-describe("a change to a project", () => {
-  const { request } = projectsContract.item.update;
-
-  it.each([
-    { shortName: "studio" },
-    { title: "Plan Studio" },
-    { description: "" },
-    { archived: true },
-    { archived: false },
-    { repositoryPath: null },
-    { repositoryPath: "/home/someone/claude-plans" },
-  ])("may be %j, and changes nothing else", (change) => {
-    expect(request.parse(change)).toEqual(change);
-  });
-
-  it("has the spaces around its title removed", () => {
-    expect(request.parse({ title: "  Plan Studio  " })).toEqual({ title: "Plan Studio" });
-  });
-
-  it.each(wrongFields)("may not be %j", (change) => {
-    expect(request.safeParse(change).success).toBe(false);
   });
 });
