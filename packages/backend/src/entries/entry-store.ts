@@ -175,11 +175,11 @@ export function readLog(database: DatabaseSync, planId: string): { entries: Read
     .all(plan.id)
     .map((row) => linkSchema.parse(row));
   const states = entryStates(entries, links);
-  // Checking the answer also shows the compiler that every entry has its state.
-  return entriesContract.list.response.parse({
+  // Checking them also shows the compiler that every entry has its state.
+  const read = entriesContract.add.response.parse({
     entries: entries.map((entry) => ({ ...entry, ...states.get(entry.id) })),
-    links,
   });
+  return { entries: read.entries, links };
 }
 
 /** Returns one entry of a plan, with the links from it and to it, or refuses if the plan has no such entry. */
