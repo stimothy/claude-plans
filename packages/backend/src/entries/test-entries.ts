@@ -45,7 +45,10 @@ export function useTestEntries() {
       expect(answer.status).toBe(201);
       return entriesContract.add.response.parse(answer.body).entries;
     },
-    /** The plan's whole log. */
-    wholeLog: async () => entriesContract.list.response.parse((await send("GET", current.path)).body),
+    /** The plan's whole log, which the tests keep short enough for one list. */
+    wholeLog: async () => {
+      const { entries, links } = entriesContract.list.response.parse((await send("GET", current.path)).body);
+      return { entries, links };
+    },
   };
 }

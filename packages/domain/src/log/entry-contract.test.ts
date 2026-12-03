@@ -58,6 +58,14 @@ describe("the API for entries", () => {
     expect(request.safeParse({ entries: [decision], planId: id }).success).toBe(false);
   });
 
+  it("reads the numbers of a list's query from text", () => {
+    const { query } = entriesContract.list;
+
+    expect(query.parse({ since: "0", limit: "1000" })).toEqual({ since: 0, limit: 1000 });
+    expect(query.parse({ after: "7", text: "plan" })).toEqual({ after: 7, text: "plan", limit: 50 });
+    expect(query.safeParse({ limit: "1e2" }).success).toBe(false);
+  });
+
   it("edits an entry with PATCH, by one mark", () => {
     const { method, request: mark } = entriesContract.item.update;
 

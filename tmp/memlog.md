@@ -111,7 +111,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 07:39 UTC | 103 | decision | The command uses full ids first, and their cost in tokens is measured before any shorter form is considered. Resolves 98. |
 | 2026-11-29 07:48 UTC | 104 | decision | The backend stores the logs, and the claude-plans command creates, reads, and edits them through the backend. Claude is meant to use it. Replaces 8, as 67 changed it. |
 | 2026-11-29 07:48 UTC | ~~105~~ | ~~assumption~~ | A replaced question that nothing resolved is no longer open. The entry that replaced it, such as a reworded question or a stated removal, takes its place. |
-| 2026-11-29 07:48 UTC | 106 | assumption | A cut list of changes is in the order of the changes and says where to continue without skipping any. It does not print the log's latest change number while changes remain. |
+| 2026-11-29 07:48 UTC | ~~106~~ | ~~assumption~~ | A cut list of changes is in the order of the changes and says where to continue without skipping any. It does not print the log's latest change number while changes remain. |
 | 2026-12-01 03:51 UTC | 107 | decision | A new plan starts as planning, and any state can change to any other. An empty plan has no entries, and an empty project has no plans. Replaces 91, which the user confirmed. |
 | 2026-12-01 03:51 UTC | 108 | decision | The command takes ids as arguments and prints each id beside the number or name that people use. Web addresses use ids. Replaces 92, which the user confirmed. |
 | 2026-12-01 03:51 UTC | ~~109~~ | ~~assumption~~ | A short name is 1 to 64 lowercase letters and digits, in words joined by single hyphens. Project and plan names are unique among their own kind. |
@@ -141,3 +141,9 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-03 19:40 UTC | 133 | decision | Sending a mark that an entry already has, reviewed or replaced by that entry, succeeds and changes nothing. |
 | 2026-12-03 19:40 UTC | 134 | assumption | An edit is sent to the marked entry and gives one mark: the newer entry that replaces it, or reviewed. A mark cannot be taken back, and only the marked entry takes a change number. |
 | 2026-12-03 19:55 UTC | 135 | assumption | A batch adds at most 100 entries, and a new entry is sent with at most 100 links. A later replaces mark can add a link beyond that. Replaces 131. |
+| 2026-12-03 20:20 UTC | 136 | decision | A cut list of changes is in the order of the changes and says where to continue without skipping any. It does not give the log's latest change number while changes remain. Replaces 106, which the user confirmed. |
+| 2026-12-03 20:20 UTC | 137 | decision | A list that is not of changes is in the order of the entries' numbers, so a long one starts with the oldest. |
+| 2026-12-03 20:20 UTC | 138 | assumption | Every filter given to a list must match. A text filter looks in summaries and details, in either letter case. |
+| 2026-12-03 20:20 UTC | 139 | assumption | A list can be asked for at most 1,000 entries at a time. |
+| 2026-12-03 20:20 UTC | 140 | assumption | A list that is not of changes gives the change number only when it holds every match from the start. Reading the changes since 0 reads a long log in parts and ends with the number. |
+| 2026-12-03 20:35 UTC | 141 | assumption | A list of changes that is also narrowed holds the changed entries that match now, and does not say which stopped matching. A view is kept current from changes that are not narrowed. |

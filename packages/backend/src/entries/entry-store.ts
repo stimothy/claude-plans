@@ -6,7 +6,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
 import {
-  entriesContract,
   type Entry,
   type EntryEdit,
   entrySchema,
@@ -20,6 +19,7 @@ import {
   type NewEntry,
   type NewLink,
   type ReadEntry,
+  readEntrySchema,
 } from "@claude-plans/domain";
 
 import { findPlan } from "../plans/plan-store.ts";
@@ -70,6 +70,16 @@ function counted(database: DatabaseSync, planId: string): Counted {
     )
     .get(planId);
   return { number: Number(row?.["number"]), change: Number(row?.["change"]) };
+}
+
+/**
+ * The change number of each entry of a plan, by its id, which says when it was last added, edited, or ended, and
+ * the latest that the plan has used.
+ */
+export function readChanges(database: DatabaseSync, planId: string): { of: (id: string) => number; latest: number } {
+  const rows = database.prepare("SELECT id, change_number AS change FROM entry WHERE plan_id = ?").all(planId);
+  const numbers = new Map(rows.map((row) => [row["id"], Number(row["change"])]));
+  return { of: (id) => numbers.get(id) ?? 0, latest: counted(database, planId).change };
 }
 
 // Checks one line of a batch and gives it what only the backend makes.
@@ -175,11 +185,9 @@ export function readLog(database: DatabaseSync, planId: string): { entries: Read
     .all(plan.id)
     .map((row) => linkSchema.parse(row));
   const states = entryStates(entries, links);
-  // Checking the answer also shows the compiler that every entry has its state.
-  return entriesContract.list.response.parse({
-    entries: entries.map((entry) => ({ ...entry, ...states.get(entry.id) })),
-    links,
-  });
+  // Checking them also shows the compiler that every entry has its state.
+  const read = entries.map((entry) => readEntrySchema.parse({ ...entry, ...states.get(entry.id) }));
+  return { entries: read, links };
 }
 
 /** Returns one entry of a plan, with the links from it and to it, or refuses if the plan has no such entry. */

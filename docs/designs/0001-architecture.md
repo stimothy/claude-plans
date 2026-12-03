@@ -96,13 +96,12 @@ among projects and among plans, and lets no two projects have the same repositor
 removes its links to projects, but a project that a plan covers cannot be deleted. That a plan covers at least one
 project is not something these tables can hold to, so the API does.
 
-The second migration makes the tables for entries and the links between them, and counts each plan's changes.
-The backend adds entries a batch at a time, in one transaction that holds the write lock, so a batch is saved
-whole or not at all and no two sessions take the same number. An entry of a batch can link to a saved entry or
-to an earlier one of the batch. Each entry that is added or linked to takes the plan's next change number, so
-that what changed since a known number can be asked for. A mark gives the entry that is marked the next number
-too. Which links there may be is checked before they are
-saved, not by the tables.
+The second migration makes the tables for entries and the links between them, and counts each plan's changes. The
+backend adds entries a batch at a time, in one transaction that holds the write lock, so a batch is saved whole or
+not at all and no two sessions take the same number. An entry of a batch can link to a saved entry or to an earlier
+one of the batch. Each entry that is added or linked to takes the plan's next change number, so that what changed
+since a known number can be asked for. A mark gives the entry that is marked the next number too. Which links there
+may be is checked before they are saved, not by the tables.
 [Log entries are never deleted](../adrs/0004-log-entries-are-never-deleted.md), and a plan that has entries
 cannot be deleted.
 
@@ -159,12 +158,17 @@ new plan is being planned, and any state can change to any other. A plan covers 
 archived, and a request names at most 100. Only a plan whose log is empty can be deleted, which removes its links
 to projects.
 
-`/api/plans/{id}/entries` lists a plan's log, with the links between its entries, and adds a batch of at most 100
-entries, each with at most 100 links. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from it
-and to it. Each entry is given with its state and the entry that ended it. A refused batch says which line is
-wrong, counted from 1. `PATCH` on an entry gives it one mark: the newer entry that replaces it, or that the user
-has reviewed an assumption that still stands. A mark that the entry already has changes nothing, and a mark is
-not taken back. Nothing changes an entry's wording or deletes an entry.
+`/api/plans/{id}/entries` lists a plan's log, with the links of the entries listed, and adds a batch of at most 100
+entries, each with at most 100 links. A list can be narrowed by type, state, maker, who must answer, and text in a
+summary or detail, and all that is given must match. It holds 50 entries unless asked for more or fewer, up to
+1,000, in the order of their numbers, and says how to ask for the rest. With `since`, it holds only what was added,
+edited, or ended after that change number, in the order of the changes. It gives the log's latest change number
+only when it holds everything that matches. A list of changes that is also narrowed does not say which entries
+stopped matching. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from it and to it. Each entry
+is given with its state and the entry that ended it. A refused batch says which line is wrong, counted from 1.
+`PATCH` on an entry gives it one mark: the newer entry that replaces it, or that the user has reviewed an
+assumption that still stands. A mark that the entry already has changes nothing, and a mark is not taken back.
+Nothing changes an entry's wording or deletes an entry.
 
 Each request opens the database for itself. A change is one transaction, and so is a read, so that it sees one
 moment.
