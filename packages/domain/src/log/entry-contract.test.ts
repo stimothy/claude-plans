@@ -24,6 +24,12 @@ describe("a new entry", () => {
     expect(parsed.links.map(({ to }) => to)).toEqual([{ entryId: id }, { line: 1 }]);
   });
 
+  it("may have 100 links", () => {
+    const links = many(100, { kind: "replaces", to: { line: 1 } });
+
+    expect(newEntrySchema.parse({ ...decision, links }).links).toHaveLength(100);
+  });
+
   it.each([
     ["an id of its own", { id }],
     ["a number", { number: 7 }],

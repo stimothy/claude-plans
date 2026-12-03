@@ -22,7 +22,12 @@ export type Person = z.infer<typeof personSchema>;
 /** Checks an entry's summary, which is one line. */
 export const summarySchema = z.string().trim().min(1).max(300).regex(oneLine, "Keep the summary on one line.");
 /** Checks an entry's detail, which may be empty. */
-export const detailSchema = z.string().max(4000).regex(wholeCharacters, "Use whole characters only.");
+export const detailSchema = z
+  .string()
+  .max(4000)
+  .regex(wholeCharacters, "Use whole characters only.")
+  // An entry is never changed, and some programs would end the text at this character.
+  .refine((detail) => !detail.includes("\u0000"), "Leave out the NUL character.");
 
 /** Checks an entry. Its state is not part of it, since that follows from the links to it. */
 export const entrySchema = z

@@ -71,6 +71,50 @@ describe("the entry API", () => {
     expect(await read(asked?.id.toUpperCase())).toMatchObject({ state: "answered", endedBy: answer?.id });
   });
 
+  it("lists no links of another plan", async () => {
+    const [asked] = await added(question);
+    await added(resolving(asked?.id ?? ""));
+    const project = await create("other");
+    const elsewhere = entriesContract.pathFor(await createPlan("other", project.id));
+    await send("POST", elsewhere, {
+      entries: [question, { ...decision, links: [{ kind: "resolves", to: { line: 1 } }] }],
+    });
+
+    const { entries, links } = await listed();
+
+    expect(entries).toHaveLength(2);
+    expect(links.map(({ toEntryId }) => toEntryId)).toEqual([asked?.id]);
+  });
+
+  it("reads a log and an entry by ids in either letter case", async () => {
+    const [entry] = await added(decision);
+    const capitals = `/api/plans/${plan.toUpperCase()}/entries`;
+
+    const log = list.response.parse((await send("GET", capitals)).body);
+    const one = await send("GET", `${capitals}/${entry?.id.toUpperCase() ?? ""}`);
+
+    expect(log.entries.map(({ id }) => id)).toEqual([entry?.id]);
+    expect(one).toMatchObject({ status: 200, body: { id: entry?.id } });
+  });
+
+  it("reads an assumption that is marked reviewed as it is stored", async () => {
+    await added({ ...decision, type: "assumption" });
+    inDatabase((database) => {
+      database.exec("UPDATE entry SET reviewed = 1");
+    });
+
+    expect((await listed()).entries.map(({ reviewed }) => reviewed)).toEqual([true]);
+  });
+
+  it("serves no link that does not pass the checks", async () => {
+    await added(question, { ...decision, links: [{ kind: "resolves", to: { line: 1 } }] });
+    inDatabase((database) => {
+      database.exec("UPDATE entry_link SET id = 'not an id'");
+    });
+
+    await expectNotServed(path);
+  });
+
   it("lists an empty log for a plan with no entries", async () => {
     expect(await listed()).toEqual({ entries: [], links: [] });
   });
@@ -109,6 +153,8 @@ describe("a batch that the entry API refuses", () => {
     ["a question for nobody", { ...question, answerBy: undefined }, /^Line 2: answerBy: /],
     ["a link to its text", resolving(secret), /^Line 2: links\.0\.to\.entryId: /],
     ["text for an entry", secret, /^Line 2: The entry: /],
+    ["a link to nothing", { ...decision, links: [{ kind: "replaces", to: {} }] }, /^Line 2: links\.0\.to: Give either/],
+    ["a NUL in its detail", { ...decision, detail: `${secret}\u0000` }, /^Line 2: detail: /],
   ])("says which entry has %s, quotes none of it, and saves nothing", async (_, wrong, reason) => {
     const answer = await send("POST", path, { entries: [decision, wrong] });
 
@@ -128,10 +174,21 @@ describe("a batch that the entry API refuses", () => {
     },
   );
 
-  it("takes the largest batch that is allowed", async () => {
-    const largest = { ...decision, summary: "é".repeat(300), detail: "é".repeat(4000) };
+  // JSON writes this character as six.
+  const largest = { ...decision, summary: "s".repeat(300), detail: "\u0001".repeat(4000) };
+  const hundred = <Item>(item: Item): Item[] => Array.from({ length: 100 }, () => item);
 
-    expect(await added(...Array.from({ length: 100 }, () => largest))).toHaveLength(100);
+  it("takes 100 entries whose text is as long as it may be", async () => {
+    expect(await added(...hundred(largest))).toHaveLength(100);
+  });
+
+  it("reads a batch that is also full of links, rather than finding it too large", async () => {
+    const links = hundred({ kind: "overturns", to: { entryId: missing } });
+
+    const answer = await send("POST", path, { entries: hundred({ ...largest, links }) });
+
+    // It was read and checked: the first line fails only because no entry has the id.
+    expect(answer).toEqual({ status: 400, body: { message: "Line 1: No entry has the id of a link." } });
   });
 });
 

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { idSchema } from "../planning/fields.ts";
 import { detailSchema, entrySchema, entryTypeSchema, personSchema, summarySchema } from "./entry.ts";
-import { entryStateSchema } from "./entry-state.ts";
+import { entryStatusSchema } from "./entry-state.ts";
 import { linkKindSchema, linkSchema } from "./link.ts";
 
 // A saved entry is named by its id, and an earlier entry of the same batch by its line, counted from 1.
@@ -37,7 +37,7 @@ export const newEntrySchema = z.strictObject({
 export type NewEntry = z.input<typeof newEntrySchema>;
 
 // An entry as it is read: with whether it stands, and what ended it.
-const readEntrySchema = entrySchema.safeExtend({ state: entryStateSchema, endedBy: idSchema.nullable() });
+const readEntrySchema = entrySchema.safeExtend(entryStatusSchema.shape);
 
 /** An entry, with its state and the id of the entry that ended it, if one did. */
 export type ReadEntry = z.infer<typeof readEntrySchema>;

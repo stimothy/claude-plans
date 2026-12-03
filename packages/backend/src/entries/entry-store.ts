@@ -6,6 +6,7 @@
 import type { DatabaseSync } from "node:sqlite";
 
 import {
+  entriesContract,
   type Entry,
   entrySchema,
   entryStates,
@@ -49,13 +50,13 @@ const selectLinks = `
 `;
 
 // What is stored is checked too, since something other than this server may have written it.
-function toStored(row: Record<string, unknown>): Entry {
+function toEntry(row: Record<string, unknown>): Entry {
   return entrySchema.parse({ ...row, reviewed: row["reviewed"] === 1 });
 }
 
 function find(database: DatabaseSync, id: string): Entry | undefined {
   const row = database.prepare(`${select} WHERE id = ?`).get(id);
-  return row === undefined ? undefined : toStored(row);
+  return row === undefined ? undefined : toEntry(row);
 }
 
 function counted(database: DatabaseSync, planId: string): Counted {
@@ -69,7 +70,7 @@ function counted(database: DatabaseSync, planId: string): Counted {
 }
 
 // Checks one line of a batch and gives it what only the backend makes.
-function toEntry(planId: string, number: number, given: NewEntry, line: number): Entry {
+function newEntry(planId: string, number: number, given: NewEntry, line: number): Entry {
   const { type, summary, detail = "", maker, answerBy = null } = given;
   const made = { ...newMetadata(), planId, number, type, summary, detail, maker, answerBy, reviewed: false };
   return parseLine(entrySchema, made, line);
@@ -138,7 +139,7 @@ export function addEntries(database: DatabaseSync, planId: string, batch: readon
   for (const [index, given] of batch.entries()) {
     count.number += 1;
     count.change += 1;
-    const entry = toEntry(plan.id, count.number, given, index + 1);
+    const entry = newEntry(plan.id, count.number, given, index + 1);
     insert(database, entry, count.change);
     join(database, entry, given.links ?? [], progress);
     saved.push(entry);
@@ -155,16 +156,17 @@ export function addEntries(database: DatabaseSync, planId: string, batch: readon
 /** A plan's whole log: its entries in the order of their numbers, with their states, and the links between them. */
 export function readLog(database: DatabaseSync, planId: string): { entries: ReadEntry[]; links: Link[] } {
   const plan = findPlan(database, planId);
-  const entries = database.prepare(`${select} WHERE plan_id = ? ORDER BY number`).all(plan.id).map(toStored);
+  const entries = database.prepare(`${select} WHERE plan_id = ? ORDER BY number`).all(plan.id).map(toEntry);
   const links = database
     .prepare(selectLinks)
     .all(plan.id)
     .map((row) => linkSchema.parse(row));
   const states = entryStates(entries, links);
-  return {
-    entries: entries.map((entry) => ({ ...entry, ...(states.get(entry.id) as Omit<ReadEntry, keyof Entry>) })),
+  // Checking the answer also shows the compiler that every entry has its state.
+  return entriesContract.list.response.parse({
+    entries: entries.map((entry) => ({ ...entry, ...states.get(entry.id) })),
     links,
-  };
+  });
 }
 
 /** Returns one entry of a plan, with the links from it and to it, or refuses if the plan has no such entry. */

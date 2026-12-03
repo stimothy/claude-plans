@@ -18,8 +18,9 @@ interface OfEntry {
   readonly Params: { readonly id: string; readonly entryId: string };
 }
 
-// Room for the largest batch that is allowed, with every character taking as much as JSON can make it take.
-const bodyLimit = 3 * 1024 * 1024;
+// Room for the largest batch that is allowed, written without needless spaces. JSON can take 6 bytes for one
+// character of text, so 100 entries take up to 2.6 MB of text, and their 10,000 links up to 0.8 MB more.
+const bodyLimit = 4 * 1024 * 1024;
 
 /** Adds the API for the entries of the plans in a data directory. */
 export function serveEntries(application: FastifyInstance, dataDirectory: string): void {
