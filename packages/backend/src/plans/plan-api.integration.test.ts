@@ -1,15 +1,13 @@
-import { DatabaseSync } from "node:sqlite";
-
 import { type Plan, planSchema, plansContract, type Project } from "@claude-plans/domain";
 import { describe, expect, it, vi } from "vitest";
 
-import { databaseFile } from "../database/schema-version.ts";
 import { at as projectAt, useTestProjects, everyRequest, missing } from "../projects/test-projects.ts";
 
 const {
   servers,
   send,
   expectNotServed,
+  inDatabase,
   fromAnotherWebsite,
   create: createProject,
   change: changeProject,
@@ -26,15 +24,6 @@ async function create(shortName: string, ...projects: Project[]): Promise<Plan> 
 
 async function listed(query = ""): Promise<Plan[]> {
   return plansContract.list.response.parse((await send("GET", `${path}${query}`)).body).plans;
-}
-
-function inDatabase<Result>(use: (database: DatabaseSync) => Result): Result {
-  const database = new DatabaseSync(databaseFile(servers.directory()));
-  try {
-    return use(database);
-  } finally {
-    database.close();
-  }
 }
 
 const links = () =>
@@ -118,6 +107,17 @@ describe("the plan API", () => {
     expect(await send("GET", at(created.id))).toEqual(answer);
     expect(links()).toHaveLength(2);
     expect(links()).toContainEqual(before);
+  });
+
+  it("removes a project from the changed plan only", async () => {
+    const first = await createProject("first");
+    const second = await createProject("second");
+    const changed = await create("changed", first, second);
+    const other = await create("other", first, second);
+
+    await send("PATCH", at(changed.id), { projectIds: [second.id] });
+
+    expect(await send("GET", at(other.id))).toEqual({ status: 200, body: other });
   });
 
   it("keeps at least one project", async () => {

@@ -1,5 +1,4 @@
 import { rmSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { inspect } from "node:util";
 
 import { plansContract, type Project, projectsContract } from "@claude-plans/domain";
@@ -8,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { databaseFile } from "../database/schema-version.ts";
 import { at, useTestProjects, everyRequest, missing } from "./test-projects.ts";
 
-const { servers, send, expectNotServed, fromAnotherWebsite, create, change, listed } = useTestProjects();
+const { servers, inDatabase, send, expectNotServed, fromAnotherWebsite, create, change, listed } = useTestProjects();
 
 async function coverWithPlan(project: Project): Promise<void> {
   const plan = { shortName: "covering", title: "A plan", projectIds: [project.id] };
@@ -113,9 +112,7 @@ describe("the project API", () => {
 // Something other than this server may have written a row.
 describe("a stored project", () => {
   function changeStored(project: Project, assignment: string): void {
-    const database = new DatabaseSync(databaseFile(servers.directory()));
-    database.prepare(`UPDATE project SET ${assignment} WHERE id = ?`).run(project.id);
-    database.close();
+    inDatabase((database) => database.prepare(`UPDATE project SET ${assignment} WHERE id = ?`).run(project.id));
   }
 
   it("is read as it is stored", async () => {

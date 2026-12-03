@@ -5,11 +5,13 @@
  */
 import { mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 import { type Project, projectSchema, projectsContract } from "@claude-plans/domain";
 import { beforeEach, expect } from "vitest";
 
 import { migrate } from "../database/migrate.ts";
+import { databaseFile } from "../database/schema-version.ts";
 import { type TestServers, useTestServers } from "../server/test-servers.ts";
 
 interface Answered {
@@ -20,9 +22,9 @@ interface Answered {
 /** One test file's server, and the requests that it sends. */
 export interface TestProjects {
   readonly servers: TestServers;
-  /** The server's port in the current test. */
-  readonly port: () => number;
   readonly send: (method: string, path: string, body?: unknown) => Promise<Answered>;
+  /** Uses the test's database directly, as something other than the server might. */
+  readonly inDatabase: <Result>(use: (database: DatabaseSync) => Result) => Result;
   /** Returns the status of the answer to a page of another website. */
   readonly fromAnotherWebsite: (method: string, path: string) => Promise<number | undefined>;
   /** Expects that what is stored at a path is not served, and that the server logs why. */
@@ -66,8 +68,15 @@ export function useTestProjects(): TestProjects {
   };
   return {
     servers,
-    port: () => port,
     send,
+    inDatabase: (use) => {
+      const database = new DatabaseSync(databaseFile(servers.directory()));
+      try {
+        return use(database);
+      } finally {
+        database.close();
+      }
+    },
     expectNotServed: async (path) => {
       expect(await send("GET", path)).toMatchObject({ status: 500 });
       expect(servers.log.error).toHaveBeenCalledOnce();
