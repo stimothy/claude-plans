@@ -42,9 +42,26 @@ const readEntrySchema = entrySchema.safeExtend(entryStatusSchema.shape);
 /** An entry, with its state and the id of the entry that ended it, if one did. */
 export type ReadEntry = z.infer<typeof readEntrySchema>;
 
+// The one thing that an edit does. It never changes an entry's wording, and a mark is never taken back.
+const entryEditSchema = z.union(
+  [z.strictObject({ replacedBy: idSchema }), z.strictObject({ reviewed: z.literal(true) })],
+  {
+    error: "Give either replacedBy, the id of a newer entry, or reviewed as true.",
+  },
+);
+
+/** A mark on a saved entry: the newer entry that replaces it, or that the user has reviewed an assumption. */
+export type EntryEdit = z.infer<typeof entryEditSchema>;
+
+// One entry, with the links from it and to it.
+const entryWithLinksSchema = readEntrySchema.safeExtend({ links: z.array(linkSchema) });
+
+/** An entry as it is read by itself, with the links from it and to it. */
+export type EntryWithLinks = z.infer<typeof entryWithLinksSchema>;
+
 const pathFor = (planId: string): string => `/api/plans/${idSchema.parse(planId)}/entries`;
 
-/** The API for entries. A plan's entries are added in batches and listed, and each is read. */
+/** The API for entries. A plan's entries are added in batches and listed, and each is read and marked. */
 export const entriesContract = {
   path: "/api/plans/:id/entries",
   pathFor,
@@ -58,7 +75,7 @@ export const entriesContract = {
   item: {
     path: "/api/plans/:id/entries/:entryId",
     pathFor: (planId: string, entryId: string): string => `${pathFor(planId)}/${idSchema.parse(entryId)}`,
-    /** One entry, with the links from it and to it. */
-    read: { method: "GET", response: readEntrySchema.safeExtend({ links: z.array(linkSchema) }) },
+    read: { method: "GET", response: entryWithLinksSchema },
+    update: { method: "PATCH", request: entryEditSchema, response: entryWithLinksSchema },
   },
 } as const;

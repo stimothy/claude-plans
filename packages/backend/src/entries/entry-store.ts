@@ -8,10 +8,13 @@ import type { DatabaseSync } from "node:sqlite";
 import {
   entriesContract,
   type Entry,
+  type EntryEdit,
   entrySchema,
   entryStates,
+  type EntryWithLinks,
   idSchema,
   type Link,
+  type LinkKind,
   linkProblem,
   linkSchema,
   type NewEntry,
@@ -103,6 +106,25 @@ function target(database: DatabaseSync, { to }: NewLink, earlier: readonly Entry
   return found;
 }
 
+function insertLink(database: DatabaseSync, kind: LinkKind, from: string, to: string): void {
+  database
+    .prepare(
+      `INSERT INTO entry_link (id, created_at, updated_at, kind, from_entry_id, to_entry_id)
+       VALUES (:id, :createdAt, :updatedAt, :kind, :from, :to)`,
+    )
+    .run({ ...newMetadata(), kind, from, to });
+}
+
+// Records that an entry that was saved before has changed.
+function stampEntry(database: DatabaseSync, id: string, change: number, at: string): void {
+  database.prepare("UPDATE entry SET change_number = ?, updated_at = ? WHERE id = ?").run(change, at, id);
+}
+
+// Records the last change number that a plan has used.
+function stampPlan(database: DatabaseSync, id: string, change: number, at: string): void {
+  database.prepare("UPDATE plan SET change_number = ?, updated_at = ? WHERE id = ?").run(change, at, id);
+}
+
 // Saves the links of a new entry. Each one changes the entry that it goes to.
 function join(database: DatabaseSync, entry: Entry, links: readonly NewLink[], { count, saved }: Progress): void {
   const line = saved.length + 1;
@@ -114,16 +136,9 @@ function join(database: DatabaseSync, entry: Entry, links: readonly NewLink[], {
       throw new Refusal(400, `Line ${String(line)}: ${problem}`);
     }
     joined.add(to.id);
-    database
-      .prepare(
-        `INSERT INTO entry_link (id, created_at, updated_at, kind, from_entry_id, to_entry_id)
-         VALUES (:id, :createdAt, :updatedAt, :kind, :from, :to)`,
-      )
-      .run({ ...newMetadata(), kind: link.kind, from: entry.id, to: to.id });
+    insertLink(database, link.kind, entry.id, to.id);
     count.change += 1;
-    database
-      .prepare("UPDATE entry SET change_number = ?, updated_at = ? WHERE id = ?")
-      .run(count.change, entry.updatedAt, to.id);
+    stampEntry(database, to.id, count.change, entry.updatedAt);
   }
 }
 
@@ -145,9 +160,7 @@ export function addEntries(database: DatabaseSync, planId: string, batch: readon
     saved.push(entry);
   }
   if (batch.length > 0) {
-    database
-      .prepare("UPDATE plan SET change_number = ?, updated_at = ? WHERE id = ?")
-      .run(count.change, new Date().toISOString(), plan.id);
+    stampPlan(database, plan.id, count.change, new Date().toISOString());
   }
   // A later line may have changed an earlier one.
   return saved.map((entry) => find(database, entry.id) ?? entry);
@@ -170,7 +183,7 @@ export function readLog(database: DatabaseSync, planId: string): { entries: Read
 }
 
 /** Returns one entry of a plan, with the links from it and to it, or refuses if the plan has no such entry. */
-export function readEntry(database: DatabaseSync, planId: string, entryId: string): ReadEntry & { links: Link[] } {
+export function readEntry(database: DatabaseSync, planId: string, entryId: string): EntryWithLinks {
   const { entries, links } = readLog(database, planId);
   const wanted = idSchema.safeParse(entryId);
   const found = entries.find(({ id }) => id === wanted.data);
@@ -178,4 +191,57 @@ export function readEntry(database: DatabaseSync, planId: string, entryId: strin
     throw new Refusal(404, "This plan has no entry with this id.");
   }
   return { ...found, links: links.filter((link) => [link.fromEntryId, link.toEntryId].includes(found.id)) };
+}
+
+// Links a newer entry to one that it replaces, and says whether that changed anything.
+function replace(database: DatabaseSync, entry: EntryWithLinks, replacedBy: string): boolean {
+  const joined = entry.links.find((link) => link.fromEntryId === replacedBy && link.toEntryId === entry.id);
+  if (joined !== undefined) {
+    if (joined.kind !== "replaces") {
+      throw new Refusal(409, "One entry links to another at most once.");
+    }
+    return false;
+  }
+  const from = find(database, replacedBy);
+  if (from === undefined) {
+    throw new Refusal(400, "No entry has the id of replacedBy.");
+  }
+  const problem = linkProblem("replaces", from, entry);
+  if (problem !== undefined) {
+    throw new Refusal(400, problem);
+  }
+  insertLink(database, "replaces", from.id, entry.id);
+  return true;
+}
+
+// Marks an assumption that the user leaves as it is, and says whether that changed anything.
+function review(database: DatabaseSync, { id, type, reviewed, state }: ReadEntry): boolean {
+  if (type !== "assumption") {
+    throw new Refusal(400, "Only an assumption is marked reviewed.");
+  }
+  if (reviewed) {
+    return false;
+  }
+  if (state !== "standing") {
+    throw new Refusal(409, "This assumption no longer stands, so it is not marked reviewed.");
+  }
+  database.prepare("UPDATE entry SET reviewed = 1 WHERE id = ?").run(id);
+  return true;
+}
+
+/**
+ * Marks one entry of a plan, and returns it as it is then. A mark that the entry already has changes nothing. Any
+ * other stamps the entry and its plan, with the plan's next change number. The caller runs it in one transaction.
+ */
+export function editEntry(database: DatabaseSync, planId: string, entryId: string, edit: EntryEdit): EntryWithLinks {
+  const entry = readEntry(database, planId, entryId);
+  const changed = "replacedBy" in edit ? replace(database, entry, edit.replacedBy) : review(database, entry);
+  if (!changed) {
+    return entry;
+  }
+  const change = counted(database, entry.planId).change + 1;
+  const at = new Date().toISOString();
+  stampEntry(database, entry.id, change, at);
+  stampPlan(database, entry.planId, change, at);
+  return readEntry(database, entry.planId, entry.id);
 }

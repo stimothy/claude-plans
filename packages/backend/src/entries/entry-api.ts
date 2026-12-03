@@ -1,5 +1,5 @@
 /**
- * The API for the entries of a plan's log. It has no way to delete one.
+ * The API for the entries of a plan's log. It never changes an entry's wording, and has no way to delete one.
  *
  * @packageDocumentation
  */
@@ -8,7 +8,7 @@ import type { FastifyInstance } from "fastify";
 
 import { changeRecords, readRecords } from "../records/records.ts";
 import { parseBody, parseLine } from "../refusals/refusal.ts";
-import { addEntries, readEntry, readLog } from "./entry-store.ts";
+import { addEntries, editEntry, readEntry, readLog } from "./entry-store.ts";
 
 interface OfPlan {
   readonly Params: { readonly id: string };
@@ -40,4 +40,9 @@ export function serveEntries(application: FastifyInstance, dataDirectory: string
   application.get<OfEntry>(item.path, (request) =>
     readRecords(dataDirectory, (database) => readEntry(database, request.params.id, request.params.entryId)),
   );
+  application.patch<OfEntry>(item.path, (request) => {
+    const edit = parseBody(item.update.request, request.body);
+    const { id, entryId } = request.params;
+    return changeRecords(dataDirectory, (database) => editEntry(database, id, entryId, edit));
+  });
 }

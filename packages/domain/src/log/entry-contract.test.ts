@@ -58,6 +58,14 @@ describe("the API for entries", () => {
     expect(request.safeParse({ entries: [decision], planId: id }).success).toBe(false);
   });
 
+  it("edits an entry with PATCH, by one mark", () => {
+    const { method, request: mark } = entriesContract.item.update;
+
+    expect(method).toBe("PATCH");
+    expect(mark.parse({ replacedBy: id.toUpperCase() })).toEqual({ replacedBy: id });
+    expect(mark.parse({ reviewed: true })).toEqual({ reviewed: true });
+  });
+
   it("names a plan's entries, and one of them, by ids only", () => {
     expect(entriesContract.pathFor(id.toUpperCase())).toBe(`/api/plans/${id}/entries`);
     expect(entriesContract.item.pathFor(id, other)).toBe(`/api/plans/${id}/entries/${other}`);

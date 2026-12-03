@@ -1,37 +1,23 @@
 import { inspect } from "node:util";
 
-import { entriesContract, planSchema, plansContract } from "@claude-plans/domain";
+import { entriesContract } from "@claude-plans/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { missing, useTestProjects } from "../projects/test-projects.ts";
+import { missing } from "../projects/test-projects.ts";
+import { decision, question, useTestEntries } from "./test-entries.ts";
 
-const { servers, send, inDatabase, expectNotServed, fromAnotherWebsite, create } = useTestProjects();
-const { add, list, item } = entriesContract;
-const decision = { type: "decision", summary: "Only an empty plan is deleted.", maker: "user" };
-const question = { type: "question", summary: "Can a plan be deleted?", maker: "claude", answerBy: "user" };
+const { servers, send, inDatabase, expectNotServed, fromAnotherWebsite, create, ...entries } = useTestEntries();
+const { current, createPlan, added, wholeLog } = entries;
+const { list, item } = entriesContract;
 const secret = "Never to be repeated";
 
 let plan = "";
 let path = "";
 
-async function createPlan(shortName: string, projectId: string): Promise<string> {
-  const given = { shortName, title: "A plan", projectIds: [projectId] };
-  return planSchema.parse((await send("POST", plansContract.path, given)).body).id;
-}
-
-beforeEach(async () => {
-  const project = await create("studio");
-  plan = await createPlan("memlog", project.id);
-  path = entriesContract.pathFor(plan);
+beforeEach(() => {
+  ({ plan, path } = current);
 });
 
-async function added(...entries: object[]) {
-  const answer = await send("POST", path, { entries });
-  expect(answer.status).toBe(201);
-  return add.response.parse(answer.body).entries;
-}
-
-const listed = async () => list.response.parse((await send("GET", path)).body);
 const resolving = (entryId: string) => ({ ...decision, links: [{ kind: "resolves", to: { entryId } }] });
 
 describe("the entry API", () => {
@@ -46,7 +32,7 @@ describe("the entry API", () => {
     const [asked] = await added(question);
     const [answer] = await added(resolving(asked?.id ?? ""));
 
-    const { entries, links } = await listed();
+    const { entries, links } = await wholeLog();
 
     expect(entries.map(({ number, state, endedBy }) => [number, state, endedBy])).toEqual([
       [1, "answered", answer?.id],
@@ -80,7 +66,7 @@ describe("the entry API", () => {
       entries: [question, { ...decision, links: [{ kind: "resolves", to: { line: 1 } }] }],
     });
 
-    const { entries, links } = await listed();
+    const { entries, links } = await wholeLog();
 
     expect(entries).toHaveLength(2);
     expect(links.map(({ toEntryId }) => toEntryId)).toEqual([asked?.id]);
@@ -103,7 +89,7 @@ describe("the entry API", () => {
       database.exec("UPDATE entry SET reviewed = 1");
     });
 
-    expect((await listed()).entries.map(({ reviewed }) => reviewed)).toEqual([true]);
+    expect((await wholeLog()).entries.map(({ reviewed }) => reviewed)).toEqual([true]);
   });
 
   it("serves no link that does not pass the checks", async () => {
@@ -116,7 +102,7 @@ describe("the entry API", () => {
   });
 
   it("lists an empty log for a plan with no entries", async () => {
-    expect(await listed()).toEqual({ entries: [], links: [] });
+    expect(await wholeLog()).toEqual({ entries: [], links: [] });
   });
 
   it("has no entry for another plan's id, an unknown one, or one that is not an id", async () => {
@@ -162,7 +148,7 @@ describe("a batch that the entry API refuses", () => {
     const { message } = answer.body as { message: string };
     expect(message).toMatch(reason);
     expect(message).not.toContain(secret);
-    expect(await listed()).toEqual({ entries: [], links: [] });
+    expect(await wholeLog()).toEqual({ entries: [], links: [] });
     expect(servers.log.error).not.toHaveBeenCalled();
   });
 
@@ -170,7 +156,7 @@ describe("a batch that the entry API refuses", () => {
     "is not a batch of 1 to 100 entries",
     async (body) => {
       expect(await send("POST", path, body)).toMatchObject({ status: 400 });
-      expect(await listed()).toEqual({ entries: [], links: [] });
+      expect(await wholeLog()).toEqual({ entries: [], links: [] });
     },
   );
 
@@ -229,6 +215,7 @@ describe("entry text", () => {
       ["GET", path],
       ["POST", path],
       ["GET", item.pathFor(plan, entry?.id ?? "")],
+      ["PATCH", item.pathFor(plan, entry?.id ?? "")],
     ] as const;
 
     for (const [method, at] of requests) {
@@ -236,9 +223,9 @@ describe("entry text", () => {
     }
   });
 
-  it.each(["PATCH", "DELETE"])("has no %s for an entry here", async (method) => {
+  it("has no way to delete an entry", async () => {
     const [entry] = await added(decision);
 
-    expect(await send(method, item.pathFor(plan, entry?.id ?? ""))).toMatchObject({ status: 404 });
+    expect(await send("DELETE", item.pathFor(plan, entry?.id ?? ""))).toMatchObject({ status: 404 });
   });
 });
