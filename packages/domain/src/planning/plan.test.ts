@@ -6,12 +6,20 @@ const id = "3f2b8c1a-9d4e-4f6a-8b2c-1e5d7a9c0b34";
 const projectId = "7a1c4e9b-2d5f-4a83-9c6e-0b8d3f1a5e72";
 const otherProjectId = "c5d9a2f7-4b1e-4c36-a8d0-6e2f9b7c1a48";
 const newPlan = { shortName: "memlog", title: "Memlog", projectIds: [projectId] };
+const counts = {
+  openForUser: 1,
+  openForClaude: 0,
+  unreviewedAssumptions: 2,
+  standingAssumptions: 3,
+  standingDecisions: 4,
+};
 const plan = {
   ...newPlan,
   id,
   createdAt: "2026-11-30T06:30:00.123Z",
   updatedAt: "2026-11-30T06:30:00.123Z",
   state: "planning",
+  counts,
 };
 describe("a plan", () => {
   const { response } = plansContract.item.read;
@@ -26,7 +34,14 @@ describe("a plan", () => {
     expect(response.parse({ ...plan, projectIds }).projectIds).toEqual(projectIds);
   });
 
-  it.each([{ id: "memlog" }, { createdAt: "yesterday" }, { state: undefined }])("is not one with %j", (wrong) => {
+  it.each([
+    { id: "memlog" },
+    { createdAt: "yesterday" },
+    { state: undefined },
+    { counts: undefined },
+    { counts: { ...counts, openForUser: -1 } },
+    { counts: { ...counts, standingDecisions: undefined } },
+  ])("is not one with %j", (wrong) => {
     expect(response.safeParse({ ...plan, ...wrong }).success).toBe(false);
   });
 });
@@ -47,6 +62,7 @@ describe("a new plan", () => {
     { projectIds: [projectId, projectId.toUpperCase()] },
     { projectIds: ["claude-plans"] },
     { description: "A plan has none." },
+    { counts },
   ])("may not have %j", (wrong) => {
     expect(request.safeParse({ ...newPlan, ...wrong }).success).toBe(false);
   });

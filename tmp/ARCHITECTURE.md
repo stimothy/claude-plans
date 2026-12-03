@@ -70,13 +70,14 @@ erDiagram
 
 REST, under `/api`. Paths name things by id (82, 108). A plan's path names no project, since it may cover several.
 
-| Path                                       | Use                                            |
-| ------------------------------------------ | ---------------------------------------------- |
-| `/api/projects` and `/api/projects/{id}`   | Create, list, read, change, and delete if empty |
-| `/api/plans` and `/api/plans/{id}`         | The same for plans, with their counts          |
-| `/api/plans/{id}/entries`                  | Add one or many, and list with filters         |
-| `/api/plans/{id}/entries/{entryId}`        | Read and edit. There is no delete              |
-| `/api/events`                              | A stream that says what changed                |
+| Path                                     | Use                                             |
+| ---------------------------------------- | ----------------------------------------------- |
+| `/api/projects` and `/api/projects/{id}` | Create, list, read, change, and delete if empty |
+| `/api/plans` and `/api/plans/{id}`       | The same for plans, with their counts           |
+| `/api/plans/{id}/entries`                | Add one or many, and list with filters          |
+| `/api/plans/{id}/entries/{entryId}`      | Read and edit. There is no delete               |
+| `/api/plans/{id}/digest`                 | What a session needs to carry on with a plan    |
+| `/api/events`                            | A stream that says what changed                 |
 
 - Request and response bodies are checked against the `domain` schemas, which limit text and batch size.
 - Today, a request that causes an error gets one general message. The new APIs must say what was wrong, such as
