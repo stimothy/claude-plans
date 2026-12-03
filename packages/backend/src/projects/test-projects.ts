@@ -5,11 +5,13 @@
  */
 import { mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 import { type Project, projectSchema, projectsContract } from "@claude-plans/domain";
 import { beforeEach, expect } from "vitest";
 
 import { migrate } from "../database/migrate.ts";
+import { databaseFile } from "../database/schema-version.ts";
 import { type TestServers, useTestServers } from "../server/test-servers.ts";
 
 interface Answered {
@@ -20,15 +22,31 @@ interface Answered {
 /** One test file's server, and the requests that it sends. */
 export interface TestProjects {
   readonly servers: TestServers;
-  /** The server's port in the current test. */
-  readonly port: () => number;
   readonly send: (method: string, path: string, body?: unknown) => Promise<Answered>;
+  /** Uses the test's database directly, as something other than the server might. */
+  readonly inDatabase: <Result>(use: (database: DatabaseSync) => Result) => Result;
+  /** Returns the status of the answer to a page of another website. */
+  readonly fromAnotherWebsite: (method: string, path: string) => Promise<number | undefined>;
+  /** Expects that what is stored at a path is not served, and that the server logs why. */
+  readonly expectNotServed: (path: string) => Promise<void>;
   readonly create: (shortName: string, more?: object) => Promise<Project>;
   readonly change: (id: string, body: unknown) => Promise<Answered>;
   readonly listed: () => Promise<Project[]>;
   /** Makes a directory beside the data directory, and returns its path as the disk spells it. */
   readonly repository: (name: string) => string;
 }
+
+/** An id that no record has. */
+export const missing = "00000000-0000-4000-8000-000000000000";
+
+/** Every request about one kind of record, as its method and what follows the kind's path. */
+export const everyRequest = [
+  ["GET", ""],
+  ["POST", ""],
+  ["GET", `/${missing}`],
+  ["PATCH", `/${missing}`],
+  ["DELETE", `/${missing}`],
+] as const;
 
 /** Returns the path of one project. */
 export const at = (id: string): string => projectsContract.item.pathFor(id);
@@ -50,8 +68,23 @@ export function useTestProjects(): TestProjects {
   };
   return {
     servers,
-    port: () => port,
     send,
+    inDatabase: (use) => {
+      const database = new DatabaseSync(databaseFile(servers.directory()));
+      try {
+        return use(database);
+      } finally {
+        database.close();
+      }
+    },
+    expectNotServed: async (path) => {
+      expect(await send("GET", path)).toMatchObject({ status: 500 });
+      expect(servers.log.error).toHaveBeenCalledOnce();
+    },
+    fromAnotherWebsite: async (method, path) => {
+      const headers = { origin: "https://example.com" };
+      return (await servers.send(port, method, path, headers)).status;
+    },
     create: async (shortName, more = {}) => {
       const answer = await send("POST", projectsContract.path, { shortName, title: "A project", ...more });
       expect(answer.status).toBe(201);

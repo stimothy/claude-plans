@@ -41,10 +41,9 @@ plan, and Claude watches those threads and answers by adjusting the plan. Two qu
 
 The application's code lives in npm workspaces under `packages/`. There are five: `domain`, `backend`,
 `cli`, `logging`, and `frontend`. `domain` defines the health report, the color settings, and what a client needs
-to start, find, and stop the server, with the path and method of each API. It also defines projects, plans,
-and their APIs. The server serves the one for projects, and not yet the one for plans. It also defines how the
-web page's HTML names the colors to show. The definitions of the data are Zod schemas, so a program can check what
-it receives and get its TypeScript type from the same place.
+to start, find, and stop the server, with the path and method of each API. It also defines projects, plans, and
+their APIs, which the server serves, and how the web page's HTML names the colors to show. The definitions of the
+data are Zod schemas, so a program can check what it receives and get its TypeScript type from the same place.
 
 `frontend` is the web page, written in React and built with Vite. It says hello and lets the user choose
 its colors. Styles are CSS Modules, with the colors in shared CSS variables, and no component library. It runs
@@ -85,12 +84,12 @@ server holds, so that it never changes a database in use. It can also check, cha
 is not newer than the application. [SQLite through node:sqlite](../adrs/0001-sqlite-through-node-sqlite.md) and
 [Forward-only migrations](../adrs/0002-forward-only-migrations.md) record the main choices.
 
-The first migration makes the tables for projects, plans, and which projects each plan covers. So far only the
-API for projects uses them. In each, `id` is the primary key, and `created_at` and `updated_at` are UTC times to
+The first migration makes the tables for projects, plans, and which projects each plan covers. The APIs for
+projects and plans use them. In each, `id` is the primary key, and `created_at` and `updated_at` are UTC times to
 the millisecond. They have no defaults, because the backend makes all three. The database keeps short names unique
 among projects and among plans, and lets no two projects have the same repository path. Deleting a plan
 removes its links to projects, but a project that a plan covers cannot be deleted. That a plan covers at least one
-project is not something these tables can hold to.
+project is not something these tables can hold to, so the API does.
 
 The schema version is the number of the last migration that ran. Before the first, a database holds only the table
 that tracks them, at version 0. Reading the version opens the database read-only and never
@@ -138,7 +137,14 @@ write is interrupted, the report says the same until something opens the databas
 `/api/projects` lists and creates projects, and `/api/projects/{id}` reads, changes, and deletes one. Only a
 project that no plan covers can be deleted. A repository path must be the full path of a directory that is there
 when the path is set. It is saved as the disk spells it, with links followed, so that two spellings of a directory
-cannot give it to two projects. Each request opens the database for itself, and a change is one transaction.
+cannot give it to two projects.
+
+`/api/plans` and `/api/plans/{id}` do the same for plans, and `/api/plans?projectId={id}` lists one project's. A
+new plan is being planned, and any state can change to any other. A plan covers at least one project, which may be
+archived, and a request names at most 100. Deleting a plan removes its links to projects. Every plan can be
+deleted, since none has a log yet.
+
+Each request opens the database for itself, and a change is one transaction.
 
 A request that fails because of what it asks is answered with a reason in the server's own words, which quote
 nothing that was sent or stored, and is not logged. Any other failure gets one general message, and its error is

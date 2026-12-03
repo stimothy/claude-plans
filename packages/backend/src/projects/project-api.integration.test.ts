@@ -1,23 +1,17 @@
 import { rmSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { inspect } from "node:util";
 
-import { type Project, projectsContract } from "@claude-plans/domain";
+import { plansContract, type Project, projectsContract } from "@claude-plans/domain";
 import { describe, expect, it, vi } from "vitest";
 
 import { databaseFile } from "../database/schema-version.ts";
-import { at, useTestProjects } from "./test-projects.ts";
+import { at, useTestProjects, everyRequest, missing } from "./test-projects.ts";
 
-const { servers, port, send, create, change, listed } = useTestProjects();
-const missing = "00000000-0000-4000-8000-000000000000";
+const { servers, inDatabase, send, expectNotServed, fromAnotherWebsite, create, change, listed } = useTestProjects();
 
-// Nothing creates plans yet, so a test makes one that covers the project in the database itself.
-function coverWithPlan(project: Project): void {
-  const database = new DatabaseSync(databaseFile(servers.directory()));
-  const time = project.createdAt;
-  database.prepare("INSERT INTO plan VALUES ('plan', ?, ?, 'covering', 'A plan', 'planning')").run(time, time);
-  database.prepare("INSERT INTO project_plan VALUES ('link', ?, ?, ?, 'plan')").run(time, time, project.id);
-  database.close();
+async function coverWithPlan(project: Project): Promise<void> {
+  const plan = { shortName: "covering", title: "A plan", projectIds: [project.id] };
+  expect(await send("POST", plansContract.path, plan)).toMatchObject({ status: 201 });
 }
 
 describe("the project API", () => {
@@ -59,7 +53,7 @@ describe("the project API", () => {
     const covered = await create("covered");
     const deleted = await create("deleted");
     const kept = await create("kept");
-    coverWithPlan(covered);
+    await coverWithPlan(covered);
 
     expect(await send("DELETE", at(deleted.id))).toEqual({ status: 204, body: undefined });
     expect(await listed()).toEqual([covered, kept]);
@@ -76,7 +70,7 @@ describe("the project API", () => {
 
   it("keeps a project that a plan covers", async () => {
     const created = await create("studio");
-    coverWithPlan(created);
+    await coverWithPlan(created);
 
     const answer = await send("DELETE", at(created.id));
 
@@ -118,9 +112,7 @@ describe("the project API", () => {
 // Something other than this server may have written a row.
 describe("a stored project", () => {
   function changeStored(project: Project, assignment: string): void {
-    const database = new DatabaseSync(databaseFile(servers.directory()));
-    database.prepare(`UPDATE project SET ${assignment} WHERE id = ?`).run(project.id);
-    database.close();
+    inDatabase((database) => database.prepare(`UPDATE project SET ${assignment} WHERE id = ?`).run(project.id));
   }
 
   it("is read as it is stored", async () => {
@@ -134,8 +126,7 @@ describe("a stored project", () => {
     const created = await create("studio");
     changeStored(created, "short_name = 'Not Valid'");
 
-    expect(await send("GET", at(created.id))).toMatchObject({ status: 500 });
-    expect(servers.log.error).toHaveBeenCalledOnce();
+    await expectNotServed(at(created.id));
   });
 });
 
@@ -162,18 +153,8 @@ describe("a project request that is refused", () => {
     expect(await listed()).toEqual([created]);
   });
 
-  it.each([
-    ["GET", ""],
-    ["POST", ""],
-    ["GET", `/${missing}`],
-    ["PATCH", `/${missing}`],
-    ["DELETE", `/${missing}`],
-  ])("comes from another website: %s %s", async (method, rest) => {
-    const headers = { origin: "https://example.com" };
-
-    const answer = await servers.send(port(), method, `${projectsContract.path}${rest}`, headers);
-
-    expect(answer.status).toBe(403);
+  it.each(everyRequest)("comes from another website: %s %s", async (method, rest) => {
+    expect(await fromAnotherWebsite(method, `${projectsContract.path}${rest}`)).toBe(403);
   });
 
   it("is not blamed on the client when the database is missing, and is logged without what was sent", async () => {

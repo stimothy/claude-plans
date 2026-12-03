@@ -9,6 +9,7 @@ import { idSchema, type Project, projectSchema, type projectsContract } from "@c
 import type { z } from "zod";
 
 import { newMetadata } from "../records/records.ts";
+import { requireOwnShortName } from "../records/short-name.ts";
 import { Refusal } from "../refusals/refusal.ts";
 import { repositoryPathOnDisk, spellingNow } from "./repository-path.ts";
 
@@ -41,13 +42,6 @@ export function findProject(database: DatabaseSync, id: string): Project {
   return toProject(row);
 }
 
-// The database refuses these too, but does not say which in words for a client.
-function requireOwnShortName(database: DatabaseSync, { id, shortName }: Pick<Project, "id" | "shortName">): void {
-  if (database.prepare("SELECT 1 FROM project WHERE short_name = ? AND id <> ?").get(shortName, id) !== undefined) {
-    throw new Refusal(409, "Another project has this short name.");
-  }
-}
-
 // Returns a path to be set as the disk spells it, unless another project's saved path leads there now, which the
 // database cannot tell.
 function ownRepositoryPath(database: DatabaseSync, id: string, given: string | null): string | null {
@@ -71,7 +65,7 @@ function save(database: DatabaseSync, project: Project, sql: string): Project {
 export function createProject(database: DatabaseSync, { repositoryPath, ...given }: ParsedProject): Project {
   const metadata = newMetadata();
   // It is checked before the path, so that a request that shares both is told of the short name.
-  requireOwnShortName(database, { ...metadata, ...given });
+  requireOwnShortName(database, "project", { ...metadata, ...given });
   const project = {
     ...metadata,
     ...given,
@@ -89,7 +83,7 @@ export function createProject(database: DatabaseSync, { repositoryPath, ...given
 /** Changes what is given of a project. */
 export function changeProject(database: DatabaseSync, id: string, change: ProjectChange): Project {
   const project = { ...findProject(database, id), ...change, updatedAt: new Date().toISOString() };
-  requireOwnShortName(database, project);
+  requireOwnShortName(database, "project", project);
   // Only a path that is being set is looked for. One that stays holds up no other change, even if its directory
   // is gone or now leads where another project's does.
   if (change.repositoryPath !== undefined) {

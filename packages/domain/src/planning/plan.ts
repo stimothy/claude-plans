@@ -18,6 +18,8 @@ const projectIdsSchema = z
   .array(idSchema)
   .min(1)
   .refine((ids) => new Set(ids).size === ids.length, "Name each project once.");
+// One request names a limited number, since the backend looks each one up.
+const requestedProjectIdsSchema = projectIdsSchema.max(100);
 
 /** Checks a plan. The backend refuses a short name that another plan has. */
 export const planSchema = z.object({
@@ -35,7 +37,7 @@ export type Plan = z.infer<typeof planSchema>;
 const newPlanSchema = z.strictObject({
   shortName: shortNameSchema,
   title: titleSchema,
-  projectIds: projectIdsSchema,
+  projectIds: requestedProjectIdsSchema,
 });
 
 /** What a client sends to create a plan. */
@@ -47,7 +49,7 @@ const planChangeSchema = changeSchema(
     title: titleSchema.exactOptional(),
     state: planStateSchema.exactOptional(),
     /** All of the projects that the plan covers from now on. */
-    projectIds: projectIdsSchema.exactOptional(),
+    projectIds: requestedProjectIdsSchema.exactOptional(),
   },
   "Give at least one thing to change.",
 );
