@@ -8,7 +8,7 @@ import type { FastifyInstance } from "fastify";
 
 import { changeRecords, readRecords } from "../records/records.ts";
 import { parseBody } from "../refusals/refusal.ts";
-import { createProject, findProject, listProjects } from "./project-store.ts";
+import { changeProject, createProject, deleteProject, findProject, listProjects } from "./project-store.ts";
 
 interface ById {
   readonly Params: { readonly id: string };
@@ -26,4 +26,14 @@ export function serveProjects(application: FastifyInstance, dataDirectory: strin
   application.get<ById>(item.path, (request) =>
     readRecords(dataDirectory, (database) => findProject(database, request.params.id)),
   );
+  application.patch<ById>(item.path, (request) => {
+    const change = parseBody(item.update.request, request.body);
+    return changeRecords(dataDirectory, (database) => changeProject(database, request.params.id, change));
+  });
+  application.delete<ById>(item.path, (request, reply) => {
+    changeRecords(dataDirectory, (database) => {
+      deleteProject(database, request.params.id);
+    });
+    return reply.code(204).send();
+  });
 }

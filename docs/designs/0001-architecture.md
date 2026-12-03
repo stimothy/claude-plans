@@ -42,9 +42,9 @@ plan, and Claude watches those threads and answers by adjusting the plan. Two qu
 The application's code lives in npm workspaces under `packages/`. There are five: `domain`, `backend`,
 `cli`, `logging`, and `frontend`. `domain` defines the health report, the color settings, and what a client needs
 to start, find, and stop the server, with the path and method of each API. It also defines projects, plans,
-and their APIs. So far the server only creates, lists, and reads projects. It also defines how the web page's HTML
-names the colors to show. The definitions of the data are Zod schemas, so a program can check what it receives and
-get its TypeScript type from the same place.
+and their APIs. The server serves the one for projects, and not yet the one for plans. It also defines how the
+web page's HTML names the colors to show. The definitions of the data are Zod schemas, so a program can check what
+it receives and get its TypeScript type from the same place.
 
 `frontend` is the web page, written in React and built with Vite. It says hello and lets the user choose
 its colors. Styles are CSS Modules, with the colors in shared CSS variables, and no component library. It runs
@@ -135,10 +135,10 @@ client can tell it reached the one it meant. The health report is ok only if the
 version that the application has. A database that was never set up counts as one that cannot be read. After a
 write is interrupted, the report says the same until something opens the database for writing.
 
-`/api/projects` lists and creates projects, and `/api/projects/{id}` reads one. A repository path must be the full
-path of a directory that is there when the path is set. It is saved as the disk spells it, with links followed, so
-that two spellings of a directory cannot give it to two projects. Each request opens the database for itself, and
-a change is one transaction.
+`/api/projects` lists and creates projects, and `/api/projects/{id}` reads, changes, and deletes one. Only a
+project that no plan covers can be deleted. A repository path must be the full path of a directory that is there
+when the path is set. It is saved as the disk spells it, with links followed, so that two spellings of a directory
+cannot give it to two projects. Each request opens the database for itself, and a change is one transaction.
 
 A request that fails because of what it asks is answered with a reason in the server's own words, which quote
 nothing that was sent or stored, and is not logged. Any other failure gets one general message, and its error is
