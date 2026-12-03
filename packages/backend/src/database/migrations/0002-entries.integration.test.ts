@@ -114,7 +114,11 @@ describe("the tables for entries and links", () => {
 
     refuses("entry_link", link("two", { kind: "confirms" }), "UNIQUE constraint failed");
     refuses("entry_link", link("two", { to_entry_id: "newer" }), "CHECK constraint failed");
-    refuses("entry_link", link("two", { kind: "blocks", from_entry_id: "old" }), "CHECK constraint failed");
+    refuses(
+      "entry_link",
+      link("two", { kind: "blocks", from_entry_id: "old", to_entry_id: "newer" }),
+      "CHECK constraint failed",
+    );
   });
 
   it.each(["entry", "entry_link"])("never deletes a row of %s", (table) => {

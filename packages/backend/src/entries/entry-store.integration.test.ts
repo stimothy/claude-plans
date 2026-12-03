@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { queryRows, useTestDirectory } from "../database/test-database.ts";
 import { changeRecords } from "../records/records.ts";
+import { Refusal } from "../refusals/refusal.ts";
 import { addEntries, type NewEntry, type NewLink } from "./entry-store.ts";
 import { usePlans } from "./test-plans.ts";
 
@@ -24,7 +25,19 @@ const answered = [
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
+
+function refusalOf(change: () => unknown): Refusal {
+  try {
+    change();
+  } catch (error) {
+    if (error instanceof Refusal) {
+      return error;
+    }
+  }
+  throw new Error("It was not refused.");
+}
 
 describe("adding entries to a plan", () => {
   it("numbers them from 1 in each plan, and gives each an id, a time, and its plan", () => {
@@ -87,6 +100,51 @@ describe("adding entries to a plan", () => {
     expect(changes()).toEqual(answered);
   });
 
+  it("writes the detail as given, and the summary without the spaces around it", () => {
+    add([{ ...decision, summary: "  Agreed.  ", detail: "One line.\n  Another. " }]);
+
+    expect(stored("SELECT summary, detail FROM entry")).toEqual([
+      { summary: "Agreed.", detail: "One line.\n  Another. " },
+    ]);
+  });
+
+  it("saves every link of an entry to the line that it names, and counts on from them", () => {
+    const resolves = (...lines: number[]): NewEntry => ({
+      ...decision,
+      links: lines.map((line) => ({ kind: "resolves", to: { line } })),
+    });
+
+    const saved = add([question, question, question, resolves(2, 3), resolves(2)]);
+    add([decision]);
+
+    const ids = saved.map(({ id }) => id);
+    const links = stored(
+      `SELECT source.number AS source, to_entry_id AS target FROM entry_link
+       JOIN entry AS source ON source.id = from_entry_id ORDER BY source.number, change_number, target`,
+    ) as { source: number; target: string }[];
+    expect(links.map(({ source, target }) => [source, ids.indexOf(target) + 1]).toSorted()).toEqual([
+      [4, 2],
+      [4, 3],
+      [5, 2],
+    ]);
+    expect(changes()).toEqual([1, 8, 6, 4, 7, 9].map((change, index) => ({ number: index + 1, change })));
+    expect(stored("SELECT change_number AS change FROM plan WHERE short_name = 'first'")).toEqual([{ change: 9 }]);
+  });
+
+  it("returns an earlier entry with the time of the later line that changed it", () => {
+    let tick = 0;
+    vi.spyOn(Date.prototype, "toISOString").mockImplementation(
+      () => `2026-01-02T03:04:05.${String((tick += 1)).padStart(3, "0")}Z`,
+    );
+
+    const [asked] = add([question, { ...decision, links: [{ kind: "resolves", to: { line: 1 } }] }]);
+
+    expect(asked?.updatedAt).not.toBe(asked?.createdAt);
+    expect(stored("SELECT updated_at AS updatedAt FROM entry WHERE number = 1")).toEqual([
+      { updatedAt: asked?.updatedAt },
+    ]);
+  });
+
   it("changes nothing for an empty batch", () => {
     const before = stored("SELECT * FROM plan");
 
@@ -106,6 +164,11 @@ describe("a batch with a bad line", () => {
     ["a link to a later line", resolving({ line: 3 }), /^Line 2: A link by line goes to an earlier line/],
     ["a link to line 0", resolving({ line: 0 }), /^Line 2: A link by line goes to an earlier line/],
     ["an id that no entry has", resolving({ entryId: "nothing secret" }), /^Line 2: No entry has the id of a link\.$/],
+    [
+      "a well-formed id that no entry has",
+      resolving({ entryId: "00000000-0000-4000-8000-000000000000" }),
+      /^Line 2: No entry has the id of a link\.$/,
+    ],
     ["a link that no rule allows", resolving({ line: 1 }), /^Line 2: Only a decision or an assumption resolves/],
     [
       "two links to one entry",
@@ -119,9 +182,10 @@ describe("a batch with a bad line", () => {
       /^Line 2: One entry links to another at most once\.$/,
     ],
   ])("is not saved at all, and is told which line has %s", (_, bad, reason) => {
-    const refused = () => add([decision, bad, decision]);
+    const { statusCode, message } = refusalOf(() => add([decision, bad, decision]));
 
-    expect(refused).toThrow(reason);
+    expect(statusCode).toBe(400);
+    expect(message).toMatch(reason);
     expect(stored("SELECT * FROM entry")).toEqual([]);
     expect(stored("SELECT change_number AS change FROM plan")).toEqual([{ change: 0 }, { change: 0 }]);
   });

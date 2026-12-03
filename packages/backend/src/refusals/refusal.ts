@@ -43,7 +43,8 @@ function problem({ code, path, message }: z.core.$ZodIssue, whole: string): stri
 // A long list can be wrong in as many places as it is long.
 const told = 5;
 
-function problems(issues: readonly z.core.$ZodIssue[], whole: string): string {
+/** Words what a schema found wrong, quoting nothing that was sent. `whole` names what has no path. */
+export function problems(issues: readonly z.core.$ZodIssue[], whole: string): string {
   const more = issues.length - told;
   const first = issues.slice(0, told).map((issue) => problem(issue, whole));
   return [...first, ...(more > 0 ? [`and ${String(more)} more.`] : [])].join("; ");

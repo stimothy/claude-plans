@@ -30,7 +30,7 @@ not made to be hosted.
 
 ## Where it is heading
 
-Apart from the tables for projects and plans under "Database", none of this is built yet. The studio is expected
+Apart from the tables under "Database", none of this is built yet. The studio is expected
 to become the way the maintainer writes specifications for future changes: the maintainer comments on parts of a
 plan, and Claude watches those threads and answers by adjusting the plan. Two questions are open:
 

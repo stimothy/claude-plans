@@ -13,8 +13,9 @@ a number that is used again would make an old citation point at something else.
 ## Decision
 
 Nothing deletes an entry or a link between entries. Removing something means adding an entry that states its
-removal, or one that goes against it. Database triggers refuse the deletion, so that a mistake in the code cannot
-make one, and a plan that has entries cannot be deleted.
+removal, or one that goes against it. Database triggers refuse a `DELETE`, so that a mistake in the code cannot
+make one, and a plan that has entries cannot be deleted. The triggers do not see a row that is removed to make
+way for another, as `INSERT OR REPLACE` does, so no code writes entries or links that way.
 
 ## Consequences
 

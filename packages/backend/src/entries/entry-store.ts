@@ -9,7 +9,7 @@ import { type Entry, entrySchema, idSchema, type LinkKind, linkProblem, type Per
 
 import { findPlan } from "../plans/plan-store.ts";
 import { newMetadata } from "../records/records.ts";
-import { Refusal } from "../refusals/refusal.ts";
+import { problems, Refusal } from "../refusals/refusal.ts";
 
 /** A link of a new entry, to an entry that is saved or to an earlier line of the same batch, counted from 1. */
 export interface NewLink {
@@ -67,9 +67,7 @@ function toEntry(planId: string, number: number, given: NewEntry, line: number):
   const made = { ...newMetadata(), planId, number, type, summary, detail, maker, answerBy, reviewed: false };
   const parsed = entrySchema.safeParse(made);
   if (!parsed.success) {
-    // These messages tell only what was expected, so they quote nothing that was sent.
-    const problems = parsed.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
-    throw new Refusal(400, `Line ${String(line)}: ${problems.join("; ")}`);
+    throw new Refusal(400, `Line ${String(line)}: ${problems(parsed.error.issues, "The entry")}`);
   }
   return parsed.data;
 }
