@@ -47,22 +47,23 @@ jobs:
       - run: npm test
       # Temporary, to measure for issue 122. It is removed before the pull request is merged. It runs after the
       # tests, so that it cannot change their times.
-      - name: Time the steps of a real install
+      - name: Time a real install's npm ci on both drives
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: bash
         run: |
-          directory=$(mktemp -d)
-          cp -r package.json package-lock.json tsconfig.base.json packages "$directory"
-          cd "$directory"
-          rm -rf packages/*/node_modules packages/*/dist
           TIMEFORMAT='took %R seconds'
-          echo '== npm ci'
-          time npm ci --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund
-          echo '== page build'
-          time npm run build:page
-          echo '== files by package'
-          find node_modules -type f | awk -F/ '{ name = ($2 ~ /^@/) ? $2 "/" $3 : $2; count[name]++; total++ }
-            END { for (name in count) print count[name], name; print total, "(all)" }' | sort -rn | sed -n 1,25p
+          echo "npm cache: $(npm config get cache)"
+          temporary=$(node -p 'os.tmpdir()')
+          echo "temporary directory: $temporary"
+          echo "runner's temporary directory: $RUNNER_TEMP"
+          # Each place is measured twice, in turn, so that going first cannot favor either.
+          for parent in "$temporary" "$RUNNER_TEMP" "$temporary" "$RUNNER_TEMP"; do
+            directory=$(mktemp -d -p "$(cygpath -u "$parent")")
+            cp -r package.json package-lock.json tsconfig.base.json packages "$directory"
+            rm -rf "$directory"/packages/*/node_modules "$directory"/packages/*/dist
+            echo "== npm ci in $(cygpath -w "$directory")"
+            (cd "$directory" && time npm ci --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund)
+          done
 
   components:
     name: Component tests
