@@ -106,7 +106,11 @@ export function changePlan(database: DatabaseSync, id: string, { projectIds, ...
   return findPlan(database, changed.id);
 }
 
-/** Deletes a plan, and with it its links to projects. The database holds no log entries yet. */
+/** Deletes a plan whose log is empty, and with it its links to projects. */
 export function deletePlan(database: DatabaseSync, id: string): void {
-  database.prepare("DELETE FROM plan WHERE id = ?").run(findPlan(database, id).id);
+  const plan = findPlan(database, id);
+  if (database.prepare("SELECT 1 FROM entry WHERE plan_id = ?").get(plan.id) !== undefined) {
+    throw new Refusal(409, "A plan with log entries cannot be deleted. It can be archived.");
+  }
+  database.prepare("DELETE FROM plan WHERE id = ?").run(plan.id);
 }
