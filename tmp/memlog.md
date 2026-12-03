@@ -121,3 +121,6 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-01 05:58 UTC | 113 | decision | Entry text is shown as plain text, never as HTML, and is never written to the studio's logs. Replaces 24, which the user confirmed. |
 | 2026-12-01 05:58 UTC | 114 | decision | A project or plan title is one line of 1 to 200 characters, with surrounding spaces removed. A project's description is up to 2,000 characters and may be empty. Replaces 110, which the user confirmed. |
 | 2026-12-01 06:00 UTC | 115 | assumption | A project's repository path must name an existing directory when it is set. The backend saves it as the disk spells it, with links followed, so one directory cannot be two projects' under two spellings. |
+| 2026-12-03 04:39 UTC | 116 | assumption | A request that creates or changes a plan names at most 100 projects. |
+| 2026-12-03 04:39 UTC | 117 | assumption | The API refuses a project id that no project has, when a plan is set to cover it and when plans are listed by it, instead of ignoring it or answering with no plans. |
+| 2026-12-03 04:39 UTC | 118 | assumption | A plan can cover an archived project. |

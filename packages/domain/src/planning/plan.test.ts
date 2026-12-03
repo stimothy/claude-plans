@@ -51,6 +51,15 @@ describe("a new plan", () => {
     expect(request.safeParse({ ...newPlan, ...wrong }).success).toBe(false);
   });
 
+  it("names at most 100 projects, when it is made and when it is changed", () => {
+    const named = (count: number) =>
+      Array.from({ length: count }, (_, index) => `${String(index).padStart(8, "0")}-2d5f-4a83-9c6e-0b8d3f1a5e72`);
+
+    expect(request.safeParse({ ...newPlan, projectIds: named(100) }).success).toBe(true);
+    expect(request.safeParse({ ...newPlan, projectIds: named(101) }).success).toBe(false);
+    expect(plansContract.item.update.request.safeParse({ projectIds: named(101) }).success).toBe(false);
+  });
+
   it("names projects by id in lowercase, as the backend stores them", () => {
     expect(request.parse({ ...newPlan, projectIds: [projectId.toUpperCase()] }).projectIds).toEqual([projectId]);
   });

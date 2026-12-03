@@ -35,25 +35,34 @@ export function reasonFor(error: unknown): string | undefined {
 }
 
 // Zod's other messages tell only what was expected. This one would quote the names that were sent.
-function problem({ code, path, message }: z.core.$ZodIssue): string {
-  const where = path.length === 0 ? "The request body" : path.join(".");
+function problem({ code, path, message }: z.core.$ZodIssue, whole: string): string {
+  const where = path.length === 0 ? whole : path.join(".");
   return `${where}: ${code === "unrecognized_keys" ? "It has a field that this API does not take." : message}`;
 }
 
 // A long list can be wrong in as many places as it is long.
 const told = 5;
 
-function problems(issues: readonly z.core.$ZodIssue[]): string {
+function problems(issues: readonly z.core.$ZodIssue[], whole: string): string {
   const more = issues.length - told;
-  const first = issues.slice(0, told).map(problem);
+  const first = issues.slice(0, told).map((issue) => problem(issue, whole));
   return [...first, ...(more > 0 ? [`and ${String(more)} more.`] : [])].join("; ");
+}
+
+function parse<Schema extends z.ZodType>(schema: Schema, value: unknown, whole: string): z.output<Schema> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new Refusal(400, problems(parsed.error.issues, whole));
+  }
+  return parsed.data;
 }
 
 /** Returns a request body as its schema gives it, or refuses the request, saying what is wrong. */
 export function parseBody<Schema extends z.ZodType>(schema: Schema, body: unknown): z.output<Schema> {
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    throw new Refusal(400, problems(parsed.error.issues));
-  }
-  return parsed.data;
+  return parse(schema, body, "The request body");
+}
+
+/** Returns what a request's path asks for as its schema gives it, or refuses the request, saying what is wrong. */
+export function parseQuery<Schema extends z.ZodType>(schema: Schema, query: unknown): z.output<Schema> {
+  return parse(schema, query, "The query");
 }
