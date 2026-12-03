@@ -3,8 +3,6 @@ import { join } from "node:path";
 
 import { configDefaults, defineConfig } from "vitest/config";
 
-import SlowFilesFirst from "./scripts/slow-tests/slow-files-first.ts";
-
 const minimumCoverage = { lines: 80, branches: 80, functions: 80, statements: 80 };
 
 // Each package must meet the minimum by itself, so that a well-tested one cannot make up for another.
@@ -27,11 +25,6 @@ const integrationTimeout = 30_000;
 const savesPartOfTheCoverage = process.argv.includes("--reporter=blob");
 const thresholds = savesPartOfTheCoverage ? {} : { thresholds: { ...minimumCoverage, ...packageMinimums } };
 
-// Vitest shuffles, as someone may ask when looking for tests that depend on their order, only when the settings
-// name no order of their own.
-const shuffles = process.argv.some((option) => option.startsWith("--sequence.shuffle"));
-const order = shuffles ? {} : { sequence: { sequencer: SlowFilesFirst } };
-
 /** Test settings for the Node.js scripts and the packages. */
 export default defineConfig({
   test: {
@@ -53,7 +46,6 @@ export default defineConfig({
     // Lists every test with its duration, and highlights the slow ones.
     reporters: ["verbose"],
     slowTestThreshold: 300,
-    ...order,
     allowOnly: false,
     coverage: {
       include: ["scripts/**/*.ts", "packages/*/src/**/*.ts"],
