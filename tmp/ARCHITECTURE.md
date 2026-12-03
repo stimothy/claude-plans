@@ -50,11 +50,10 @@ erDiagram
   archived. It covers at least one project (74, 85, 86).
 - An entry has its plan, number, type, summary, detail, maker (`user` or `claude`), and for a question, who must
   answer it. Plan and number are unique together (56, 75, 85). No entry names a project (87).
-- A link is of the kind `resolves` or `replaces`. Both entries are in one plan, and the target is older. Only a
-  question can be resolved, by a decision or an assumption (57, 58). An entry of any type can replace one of any
-  type (79).
-- Question 53 may add `confirms` and `overturns` links, and must be answered before the link table's migration
-  is written.
+- A link is of the kind `resolves`, `replaces`, `confirms`, or `overturns`. Both entries are in one plan, and the
+  target is older (57, 119).
+- Only a question can be resolved, by a decision or an assumption. Only an assumption can be confirmed or
+  overturned, by a decision. An entry of any type can replace one of any type (79, 119).
 
 ### Rules
 

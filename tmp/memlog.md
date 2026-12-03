@@ -58,12 +58,12 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-11-29 06:40 UTC | ~~50~~ | ~~assumption~~ | Only Markdown in the top-level tmp/ is exempt, so code there is still checked. The exemption stays for later plans, and the secret scan still covers these files. |
 | 2026-11-29 06:49 UTC | 51 | decision | The milestone is named Memlog, and issue #72 covers the planning files. Replaces 11, which the user confirmed. |
 | 2026-11-29 06:49 UTC | ~~52~~ | ~~decision~~ | In tmp/, memlog numbers are plain integers, and a replaced or answered entry has its number struck through and is cited by the newer one. Replaces 12, which the user confirmed. |
-| 2026-11-29 06:49 UTC | 53 | question | For the user: how does the web page show that an entry no longer stands, and do links tell a confirmed assumption from an overturned one? Kept open; [PRODUCT.md](PRODUCT.md) has the discussion and Claude's proposal. |
+| 2026-11-29 06:49 UTC | ~~53~~ | ~~question~~ | For the user: how does the web page show that an entry no longer stands, and do links tell a confirmed assumption from an overturned one? Kept open; [PRODUCT.md](PRODUCT.md) has the discussion and Claude's proposal. |
 | 2026-11-29 06:54 UTC | 54 | decision | In tmp/, memlog numbers are plain integers. A replaced or answered entry has both its number and its type struck through, because a number alone is hard to see, and the newer entry cites it. Replaces 52. |
 | 2026-11-29 07:29 UTC | 55 | decision | The backend assigns numbers, UUIDs, and timestamps. They are metadata about a record that the client does not own. Replaces 14 and 44. |
 | 2026-11-29 07:29 UTC | 56 | decision | An entry has a type, a one-line summary, and optional detail. A question also names who must answer it: the user or Claude. Replaces 15. |
 | 2026-11-29 07:29 UTC | 57 | decision | Links between entries are data, not text. An entry can resolve a question or replace an entry, and its state follows from the links. Replaces 16. |
-| 2026-11-29 07:29 UTC | 58 | decision | A decision or an assumption can resolve a question. The user confirms or overturns an assumption through a decision that replaces it. Replaces 17. |
+| 2026-11-29 07:29 UTC | ~~58~~ | ~~decision~~ | A decision or an assumption can resolve a question. The user confirms or overturns an assumption through a decision that replaces it. Replaces 17. |
 | 2026-11-29 07:29 UTC | 59 | decision | An assumption may stay an assumption when the user chooses neither to confirm nor to change it. A question must be answered, by the user or Claude. |
 | 2026-11-29 07:29 UTC | 60 | decision | The logs are stored in SQLite, with no YAML source files. Replaces 18. |
 | 2026-11-29 07:29 UTC | 61 | decision | The command prints compact text by default and JSON only on request. A write does not repeat what the caller already knows. Replaces 19. |
@@ -124,3 +124,6 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-03 04:39 UTC | 116 | assumption | A request that creates or changes a plan names at most 100 projects. |
 | 2026-12-03 04:39 UTC | 117 | assumption | The API refuses a project id that no project has, when a plan is set to cover it and when plans are listed by it, instead of ignoring it or answering with no plans. |
 | 2026-12-03 04:39 UTC | 118 | assumption | A plan can cover an archived project. |
+| 2026-12-03 05:06 UTC | 119 | decision | An entry's links are resolves, replaces, confirms, and overturns. A decision or an assumption can resolve a question. A decision confirms an assumption when the user agrees with it, and overturns it when the user decides otherwise. Replaces is for any other update. Replaces 58 and resolves 53. |
+| 2026-12-03 05:06 UTC | 120 | decision | An entry that stands is shown as Open for a question and Stands otherwise. One that no longer stands is shown as Answered, Confirmed, Overturned, or Replaced by the entry that ended it, with a link, and is not struck through. History keeps it as a quieter line that expands, one control hides all of them, and the newer entry names what it ended. Review shows none of them. Resolves 53. |
+| 2026-12-03 05:06 UTC | 121 | assumption | An assumption that the user agrees with, but adds to or adjusts, is confirmed if its main point holds. It is overturned only if the user decides otherwise. |

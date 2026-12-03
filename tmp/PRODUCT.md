@@ -16,7 +16,7 @@ as a decision is a proposal. Command names and output show the intended shape, n
 2. While working, Claude adds entries: decisions as they are made, assumptions when it goes on without an
    answer, and questions when something must still be answered.
 3. The user opens the plan's page and reviews what needs attention.
-4. Claude records each answer as a new entry that resolves a question or replaces an assumption.
+4. Claude records each answer as a new entry that resolves a question, or confirms or overturns an assumption.
 5. A later session reads one digest and carries on, without reading the whole log.
 
 The plan moves through planning, implementing, and done, and can be archived (74).
@@ -26,8 +26,8 @@ The plan moves through planning, implementing, and done, and can be archived (74
 | Type       | Meaning                              | While it stands                                                  |
 | ---------- | ------------------------------------ | ---------------------------------------------------------------- |
 | Decision   | Something settled                    | It holds until another entry replaces it                         |
-| Assumption | What was chosen in order to go on    | It may stay one, reviewed or not, until something replaces it    |
-| Question   | Something that still needs answering | It is open until it is resolved (58) or replaced (105)           |
+| Assumption | What was chosen in order to go on    | It may stay one, reviewed or not, until another entry ends it    |
+| Question   | Something that still needs answering | It is open until it is resolved (119) or replaced (105)          |
 
 - Every entry records who made it, the user or Claude. A decision that the user asks Claude to make is Claude's
   (75). A question also says who must answer it.
@@ -117,27 +117,24 @@ only thing the page changes (70).
   window.
 - If the server stops, the page says that what it shows may be out of date.
 
-## Open question: entries that no longer stand (53)
+## Entries that no longer stand
 
-Nothing in this section is agreed. It keeps the discussion until the user answers question 53. Elsewhere in these
-files, what an ended entry looks like, and the link kinds `resolves` and `replaces`, may change with the answer.
+A link from a newer entry ends an older one (119). What an entry is shown as follows from that link (120):
 
-### The problem
+| Shown as           | What happened                                                          |
+| ------------------ | ---------------------------------------------------------------------- |
+| Open               | A question still needs answering                                       |
+| Stands             | A decision or an assumption still holds                                |
+| `Answered by #N`   | A decision or an assumption resolved the question                      |
+| `Confirmed by #N`  | The user agreed with the assumption                                    |
+| `Overturned by #N` | The user decided otherwise than the assumption                         |
+| `Replaced by #N`   | Any other update, such as new wording or a decision that no longer holds |
 
-In `tmp/memlog.md`, a struck-through number and type mark an entry that was replaced or answered. The user accepted
-that while the log is a Markdown file (54), but how the web page should show it is not decided. Strikethrough does
-not say what happened, and it reads as rejection. For example, entries 11 and 12 are struck through because the
-user approved them.
-
-### Claude's proposal
-
-- **Say what ended an entry, in words, with a link:** `Answered by #8`, `Confirmed by #51`, `Overturned by #45`,
-  or `Replaced by #N` for any other replacement. Do not strike through its text, and keep it readable, meeting
-  WCAG AA.
-- **Keep Review focused:** it shows only open questions and standing assumptions, so ended entries do not appear.
-- **Keep History compact:** ended entries stay in order as quieter single lines that can be expanded, and one
-  control hides them all.
-- **Tell the story from the newer entry:** it names what it ended, and can show the earlier wording in place.
+- Ended entries are not struck through. Their text stays readable, meeting WCAG AA.
+- Review shows only open questions and standing assumptions, so ended entries do not appear there.
+- History keeps ended entries in order as quieter single lines that expand, and one control hides them all.
+- The newer entry names what it ended. Whether it also shows the earlier wording in place is a proposal.
+- Counting how often assumptions were confirmed or overturned is an idea, not a requirement.
 
 ```text
 History                                  [x] Show entries that no longer stand
@@ -149,22 +146,3 @@ History                                  [x] Show entries that no longer stand
  #52  Decision     In tmp/, memlog numbers are plain…
       > Confirms #12
 ```
-
-### What it would change
-
-With only `resolves` and `replaces`, the studio cannot tell a confirmed assumption from an overturned one. The
-proposal adds two kinds of link: `confirms`, where the user agrees with an assumption, and `overturns`, where the
-user decides otherwise. `replaces` would remain for other updates.
-
-It would also let the studio count how often Claude's assumptions were right, such as "9 confirmed, 2 overturned,
-14 standing". That shows whether Claude should ask more often. The counts are an idea, not a requirement. For
-Claude, the cost is only a different option when it adds an entry.
-
-### When it must be answered
-
-Before the link table's migration and the plan's views are built. Kinds could be added later, but links already
-saved as `replaces` would not say whether they confirmed or overturned.
-
-### Not yet explored
-
-A clickable mockup of both views was offered, to compare layouts before the requirements are final.
