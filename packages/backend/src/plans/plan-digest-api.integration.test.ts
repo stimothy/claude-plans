@@ -29,6 +29,11 @@ async function read(): Promise<Plan> {
 
 const numbers = (part: { entries: { number: number }[] }) => part.entries.map(({ number }) => number);
 
+async function review(id = "") {
+  const at = entriesContract.item.pathFor(current.plan, id);
+  expect(await send("PATCH", at, { reviewed: true })).toMatchObject({ status: 200 });
+}
+
 // A log with something of every kind: some of it ended, and one assumption reviewed.
 async function mixed() {
   const entries = await added(
@@ -47,8 +52,7 @@ async function mixed() {
       ],
     }, // 8
   );
-  const reviewed = entriesContract.item.pathFor(current.plan, entries[3]?.id ?? "");
-  expect(await send("PATCH", reviewed, { reviewed: true })).toMatchObject({ status: 200 });
+  await review(entries[3]?.id);
 }
 
 const counted = {
@@ -68,6 +72,15 @@ describe("a plan's counts", () => {
     const listed = plansContract.list.response.parse((await send("GET", plansContract.path)).body).plans;
 
     expect([changed.counts, (await read()).counts, listed[0]?.counts]).toEqual([counted, counted, counted]);
+  });
+
+  it("tell the assumptions that are not reviewed from those that are", async () => {
+    const [first] = await added(assumption, assumption, assumption);
+    await review(first?.id);
+
+    for (const counts of [(await read()).counts, (await digest()).counts]) {
+      expect(counts).toMatchObject({ unreviewedAssumptions: 2, standingAssumptions: 3 });
+    }
   });
 
   it("are all zero for a new plan, and take nothing from another plan's log", async () => {
@@ -123,6 +136,14 @@ describe("a plan's digest", () => {
     expect(cut.openQuestions.next).toEqual({ type: "question", state: "open", after: 2 });
     expect([numbers(cut.assumptions), cut.assumptions.next]).toEqual([[4], null]);
     expect([cut.counts.openForUser, cut.change]).toEqual([3, 4]);
+  });
+
+  it("says nothing follows a part that holds exactly as many as the limit", async () => {
+    await added(question, question);
+
+    const { openQuestions } = await digest("?limit=2");
+
+    expect([numbers(openQuestions), openQuestions.next]).toEqual([[1, 2], null]);
   });
 
   it.each(["openQuestions", "assumptions"] as const)("says how to read the rest of its %s", async (name) => {
