@@ -19,8 +19,10 @@ export const personSchema = z.enum(["user", "claude"]);
 /** The user or Claude. */
 export type Person = z.infer<typeof personSchema>;
 
-const summarySchema = z.string().trim().min(1).max(300).regex(oneLine, "Keep the summary on one line.");
-const detailSchema = z.string().max(4000).regex(wholeCharacters, "Use whole characters only.");
+/** Checks an entry's summary, which is one line. */
+export const summarySchema = z.string().trim().min(1).max(300).regex(oneLine, "Keep the summary on one line.");
+/** Checks an entry's detail, which may be empty. */
+export const detailSchema = z.string().max(4000).regex(wholeCharacters, "Use whole characters only.");
 
 /** Checks an entry. Its state is not part of it, since that follows from the links to it. */
 export const entrySchema = z

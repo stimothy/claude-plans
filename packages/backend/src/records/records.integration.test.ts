@@ -1,8 +1,9 @@
-import type { DatabaseSync } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it } from "vitest";
 
 import { migrate } from "../database/migrate.ts";
+import { databaseFile } from "../database/schema-version.ts";
 import { queryRows, startWritingAsAnother, statements, useTestDirectory } from "../database/test-database.ts";
 import { changeRecords, newMetadata, readRecords } from "./records.ts";
 
@@ -15,6 +16,26 @@ const add = (database: DatabaseSync): void => {
 function prepare(): void {
   migrate(directory(), [statements(1, "CREATE TABLE notes (text TEXT)")]);
 }
+
+describe("reading records", () => {
+  it("sees the database as it is at one moment, so that no change can be saved between two queries", () => {
+    prepare();
+
+    readRecords(directory(), (database) => {
+      database.prepare("SELECT text FROM notes").all();
+      expect(() => {
+        const writer = new DatabaseSync(databaseFile(directory()), { timeout: 0 });
+        try {
+          add(writer);
+        } finally {
+          writer.close();
+        }
+      }).toThrow("database is locked");
+    });
+
+    expect(notes()).toEqual([]);
+  });
+});
 
 describe("changing records", () => {
   it("saves what a change did, and returns what it returns", () => {

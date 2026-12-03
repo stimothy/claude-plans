@@ -45,8 +45,8 @@ to start, find, and stop the server, with the path and method of each API. It al
 their APIs, which the server serves, and how the web page's HTML names the colors to show. The definitions of the
 data are Zod schemas, so a program can check what it receives and get its TypeScript type from the same place.
 
-`domain` also defines the entries of a plan's log, which no API serves yet, and the links from a newer entry to
-an older one: it `resolves` a question, `confirms` or `overturns` an assumption, or `replaces` any entry. One
+`domain` also defines the entries of a plan's log and their API, and the links from a newer entry to an older
+one: it `resolves` a question, `confirms` or `overturns` an assumption, or `replaces` any entry. One
 entry links to another at most once. Whether an entry still stands, and what ended it, is worked out from those
 links and never stored.
 
@@ -155,10 +155,16 @@ cannot give it to two projects.
 
 `/api/plans` and `/api/plans/{id}` do the same for plans, and `/api/plans?projectId={id}` lists one project's. A
 new plan is being planned, and any state can change to any other. A plan covers at least one project, which may be
-archived, and a request names at most 100. Deleting a plan removes its links to projects. Every plan can be
-deleted, since none has a log yet.
+archived, and a request names at most 100. Only a plan whose log is empty can be deleted, which removes its links
+to projects.
 
-Each request opens the database for itself, and a change is one transaction.
+`/api/plans/{id}/entries` lists a plan's log, with the links between its entries, and adds a batch of at most 100
+entries, each with at most 100 links. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from it
+and to it. Each entry is given with its state and the entry that ended it. A refused batch says which line is
+wrong, counted from 1. The log has no way to change or delete an entry yet.
+
+Each request opens the database for itself. A change is one transaction, and so is a read, so that it sees one
+moment.
 
 A request that fails because of what it asks is answered with a reason in the server's own words, which quote
 nothing that was sent or stored, and is not logged. Any other failure gets one general message, and its error is

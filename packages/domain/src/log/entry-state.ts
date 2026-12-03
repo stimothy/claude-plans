@@ -3,11 +3,16 @@
  *
  * @packageDocumentation
  */
+import { z } from "zod";
+
 import type { Entry } from "./entry.ts";
 import type { Link, LinkKind } from "./link.ts";
 
+/** Checks an entry's state. */
+export const entryStateSchema = z.enum(["open", "standing", "answered", "confirmed", "overturned", "replaced"]);
+
 /** Whether an entry stands, and if not, how it ended. A question that stands is open. */
-export type EntryState = "open" | "standing" | "answered" | "confirmed" | "overturned" | "replaced";
+export type EntryState = z.infer<typeof entryStateSchema>;
 
 /** An entry's state, and the id of the entry that ended it, if one did. */
 export interface EntryStatus {

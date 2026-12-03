@@ -5,28 +5,22 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 
-import { type Entry, entrySchema, idSchema, type LinkKind, linkProblem, type Person } from "@claude-plans/domain";
+import {
+  type Entry,
+  entrySchema,
+  entryStates,
+  idSchema,
+  type Link,
+  linkProblem,
+  linkSchema,
+  type NewEntry,
+  type NewLink,
+  type ReadEntry,
+} from "@claude-plans/domain";
 
 import { findPlan } from "../plans/plan-store.ts";
 import { newMetadata } from "../records/records.ts";
-import { problems, Refusal } from "../refusals/refusal.ts";
-
-/** A link of a new entry, to an entry that is saved or to an earlier line of the same batch, counted from 1. */
-export interface NewLink {
-  readonly kind: LinkKind;
-  readonly to: { readonly entryId: string } | { readonly line: number };
-}
-
-/** What is given of a new entry. */
-export interface NewEntry {
-  readonly type: Entry["type"];
-  readonly summary: string;
-  readonly detail: string;
-  readonly maker: Person;
-  /** Who must answer, which only a question names. */
-  readonly answerBy?: Person | null;
-  readonly links?: readonly NewLink[];
-}
+import { parseLine, Refusal } from "../refusals/refusal.ts";
 
 // The last number and change number that a plan has used.
 interface Counted {
@@ -42,13 +36,26 @@ interface Progress {
 
 const select = `
   SELECT id, created_at AS createdAt, updated_at AS updatedAt, plan_id AS planId, number, type, summary, detail,
-  maker, answer_by AS answerBy, reviewed FROM entry WHERE id = ?
+  maker, answer_by AS answerBy, reviewed FROM entry
+`;
+
+const selectLinks = `
+  SELECT entry_link.id, entry_link.created_at AS createdAt, entry_link.updated_at AS updatedAt, kind,
+  from_entry_id AS fromEntryId, to_entry_id AS toEntryId
+  FROM entry_link
+  JOIN entry AS source ON source.id = from_entry_id
+  JOIN entry AS target ON target.id = to_entry_id
+  WHERE source.plan_id = ? ORDER BY source.number, target.number
 `;
 
 // What is stored is checked too, since something other than this server may have written it.
+function toStored(row: Record<string, unknown>): Entry {
+  return entrySchema.parse({ ...row, reviewed: row["reviewed"] === 1 });
+}
+
 function find(database: DatabaseSync, id: string): Entry | undefined {
-  const row = database.prepare(select).get(id);
-  return row === undefined ? undefined : entrySchema.parse({ ...row, reviewed: row["reviewed"] === 1 });
+  const row = database.prepare(`${select} WHERE id = ?`).get(id);
+  return row === undefined ? undefined : toStored(row);
 }
 
 function counted(database: DatabaseSync, planId: string): Counted {
@@ -63,13 +70,9 @@ function counted(database: DatabaseSync, planId: string): Counted {
 
 // Checks one line of a batch and gives it what only the backend makes.
 function toEntry(planId: string, number: number, given: NewEntry, line: number): Entry {
-  const { type, summary, detail, maker, answerBy = null } = given;
+  const { type, summary, detail = "", maker, answerBy = null } = given;
   const made = { ...newMetadata(), planId, number, type, summary, detail, maker, answerBy, reviewed: false };
-  const parsed = entrySchema.safeParse(made);
-  if (!parsed.success) {
-    throw new Refusal(400, `Line ${String(line)}: ${problems(parsed.error.issues, "The entry")}`);
-  }
-  return parsed.data;
+  return parseLine(entrySchema, made, line);
 }
 
 function insert(database: DatabaseSync, entry: Entry, change: number): void {
@@ -147,4 +150,30 @@ export function addEntries(database: DatabaseSync, planId: string, batch: readon
   }
   // A later line may have changed an earlier one.
   return saved.map((entry) => find(database, entry.id) ?? entry);
+}
+
+/** A plan's whole log: its entries in the order of their numbers, with their states, and the links between them. */
+export function readLog(database: DatabaseSync, planId: string): { entries: ReadEntry[]; links: Link[] } {
+  const plan = findPlan(database, planId);
+  const entries = database.prepare(`${select} WHERE plan_id = ? ORDER BY number`).all(plan.id).map(toStored);
+  const links = database
+    .prepare(selectLinks)
+    .all(plan.id)
+    .map((row) => linkSchema.parse(row));
+  const states = entryStates(entries, links);
+  return {
+    entries: entries.map((entry) => ({ ...entry, ...(states.get(entry.id) as Omit<ReadEntry, keyof Entry>) })),
+    links,
+  };
+}
+
+/** Returns one entry of a plan, with the links from it and to it, or refuses if the plan has no such entry. */
+export function readEntry(database: DatabaseSync, planId: string, entryId: string): ReadEntry & { links: Link[] } {
+  const { entries, links } = readLog(database, planId);
+  const wanted = idSchema.safeParse(entryId);
+  const found = entries.find(({ id }) => id === wanted.data);
+  if (found === undefined) {
+    throw new Refusal(404, "This plan has no entry with this id.");
+  }
+  return { ...found, links: links.filter((link) => [link.fromEntryId, link.toEntryId].includes(found.id)) };
 }
