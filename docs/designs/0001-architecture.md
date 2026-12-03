@@ -100,7 +100,8 @@ The second migration makes the tables for entries and the links between them, an
 The backend adds entries a batch at a time, in one transaction that holds the write lock, so a batch is saved
 whole or not at all and no two sessions take the same number. An entry of a batch can link to a saved entry or
 to an earlier one of the batch. Each entry that is added or linked to takes the plan's next change number, so
-that what changed since a known number can be asked for. Which links there may be is checked before they are
+that what changed since a known number can be asked for. A mark gives the entry that is marked the next number
+too. Which links there may be is checked before they are
 saved, not by the tables.
 [Log entries are never deleted](../adrs/0004-log-entries-are-never-deleted.md), and a plan that has entries
 cannot be deleted.
@@ -161,7 +162,9 @@ to projects.
 `/api/plans/{id}/entries` lists a plan's log, with the links between its entries, and adds a batch of at most 100
 entries, each with at most 100 links. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from it
 and to it. Each entry is given with its state and the entry that ended it. A refused batch says which line is
-wrong, counted from 1. The log has no way to change or delete an entry yet.
+wrong, counted from 1. `PATCH` on an entry gives it one mark: the newer entry that replaces it, or that the user
+has reviewed an assumption that still stands. A mark that the entry already has changes nothing, and a mark is
+not taken back. Nothing changes an entry's wording or deletes an entry.
 
 Each request opens the database for itself. A change is one transaction, and so is a read, so that it sees one
 moment.
