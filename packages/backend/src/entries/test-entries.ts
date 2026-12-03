@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { entriesContract, type NewEntry, planSchema, plansContract } from "@claude-plans/domain";
+import { entriesContract, planSchema, plansContract } from "@claude-plans/domain";
 import { beforeEach, expect } from "vitest";
 
 import { useTestProjects } from "../projects/test-projects.ts";
@@ -40,12 +40,12 @@ export function useTestEntries() {
     current,
     createPlan,
     /** Adds a batch to the plan, and returns its entries. */
-    added: async (...entries: (NewEntry | object)[]) => {
+    added: async (...entries: object[]) => {
       const answer = await send("POST", current.path, { entries });
       expect(answer.status).toBe(201);
       return entriesContract.add.response.parse(answer.body).entries;
     },
     /** The plan's whole log. */
-    listed: async () => entriesContract.list.response.parse((await send("GET", current.path)).body),
+    wholeLog: async () => entriesContract.list.response.parse((await send("GET", current.path)).body),
   };
 }

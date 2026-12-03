@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { decision, missing, question, useTestEntries } from "./test-entries.ts";
 
-const { send, inDatabase, create, current, createPlan, added, listed } = useTestEntries();
+const { send, inDatabase, create, current, createPlan, added, wholeLog } = useTestEntries();
 const { item } = entriesContract;
 const assumption = { ...decision, type: "assumption" } as const;
 const long = "2000-01-01T00:00:00.000Z";
@@ -59,7 +59,7 @@ describe("marking an entry replaced", () => {
 
   it("changes no wording", async () => {
     const wording = async () =>
-      (await listed()).entries.map(({ type, number, summary, detail, maker, createdAt }) => [
+      (await wholeLog()).entries.map(({ type, number, summary, detail, maker, createdAt }) => [
         type,
         number,
         summary,
@@ -82,23 +82,45 @@ describe("marking an entry replaced", () => {
     expectStamped(before, 0);
   });
 
-  it.each(["when the edit is sent again", "when the entry was added with the link"])(
-    "changes nothing %s",
-    async (when) => {
-      let by = newer;
-      if (when.endsWith("with the link")) {
-        [by = ""] = await idsOf({ ...decision, links: [{ kind: "replaces", to: { entryId: older } }] });
-      } else {
-        await edit(older, { replacedBy: by });
-      }
-      const before = stored();
+  const expectNoChange = async (by: string): Promise<void> => {
+    const before = stored();
 
-      const answer = await edit(older, { replacedBy: by });
+    const answer = await edit(older, { replacedBy: by });
 
-      expect(answer).toEqual({ status: 200, body: await read(older) });
-      expect(stored()).toEqual(before);
-    },
-  );
+    expect(answer).toEqual({ status: 200, body: await read(older) });
+    expect(stored()).toEqual(before);
+  };
+
+  it("changes nothing when the edit is sent again", async () => {
+    await edit(older, { replacedBy: newer });
+
+    await expectNoChange(newer);
+  });
+
+  it("changes nothing when the entry was added with the link", async () => {
+    const [by = ""] = await idsOf({ ...decision, links: [{ kind: "replaces", to: { entryId: older } }] });
+
+    await expectNoChange(by);
+  });
+
+  it("replaces a question, and then an entry that has already ended", async () => {
+    const [asked = "", reworded = "", again = ""] = await idsOf(question, question, question);
+
+    for (const by of [reworded, again]) {
+      expect(await edit(asked, { replacedBy: by })).toMatchObject({ status: 200 });
+      expect(await read(asked)).toMatchObject({ state: "replaced", endedBy: by });
+    }
+  });
+
+  it("takes the ids in its path in either letter case", async () => {
+    const before = stored();
+    const capitals = `/api/plans/${current.plan.toUpperCase()}/entries/${older.toUpperCase()}`;
+
+    const answer = await send("PATCH", capitals, { replacedBy: newer });
+
+    expect(answer).toMatchObject({ status: 200, body: { id: older } });
+    expectStamped(before, 0);
+  });
 
   it("is refused for an entry that is not newer, or that has another link to it", async () => {
     const [asked = ""] = await idsOf(question);
@@ -125,6 +147,11 @@ describe("marking an entry replaced", () => {
   });
 });
 
+const noLongerStands = {
+  status: 409,
+  body: { message: "This assumption no longer stands, so it is not marked reviewed." },
+};
+
 describe("marking an assumption reviewed", () => {
   it("keeps it standing", async () => {
     const answer = await edit(older, { reviewed: true });
@@ -143,7 +170,7 @@ describe("marking an assumption reviewed", () => {
 
   it("changes nothing when it is already marked, even if it has ended since", async () => {
     await edit(older, { reviewed: true });
-    await edit(older, { replacedBy: newer });
+    expect(await edit(older, { replacedBy: newer })).toMatchObject({ status: 200 });
     const before = stored();
 
     const answer = await edit(older, { reviewed: true });
@@ -152,15 +179,25 @@ describe("marking an assumption reviewed", () => {
     expect(stored()).toEqual(before);
   });
 
+  it.each(["confirms", "overturns"])("is refused once a decision %s the assumption", async (kind) => {
+    const [judge = ""] = await idsOf({ ...decision, links: [{ kind, to: { entryId: older } }] });
+    const before = stored();
+
+    expect(await edit(older, { reviewed: true })).toEqual(noLongerStands);
+    // Nor can the decision that judged it be marked as replacing it, since it links to it already.
+    expect(await edit(older, { replacedBy: judge })).toEqual({
+      status: 409,
+      body: { message: "One entry links to another at most once." },
+    });
+    expect(stored()).toEqual(before);
+  });
+
   it("is refused for an assumption that no longer stands, and for any other entry", async () => {
     await edit(older, { replacedBy: newer });
     const [asked = ""] = await idsOf(question);
     const before = stored();
 
-    expect(await edit(older, { reviewed: true })).toEqual({
-      status: 409,
-      body: { message: "This assumption no longer stands, so it is not marked reviewed." },
-    });
+    expect(await edit(older, { reviewed: true })).toEqual(noLongerStands);
     for (const entryId of [newer, asked]) {
       expect(await edit(entryId, { reviewed: true })).toEqual({
         status: 400,

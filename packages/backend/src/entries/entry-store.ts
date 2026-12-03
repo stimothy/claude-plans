@@ -11,6 +11,7 @@ import {
   type EntryEdit,
   entrySchema,
   entryStates,
+  type EntryWithLinks,
   idSchema,
   type Link,
   type LinkKind,
@@ -182,7 +183,7 @@ export function readLog(database: DatabaseSync, planId: string): { entries: Read
 }
 
 /** Returns one entry of a plan, with the links from it and to it, or refuses if the plan has no such entry. */
-export function readEntry(database: DatabaseSync, planId: string, entryId: string): ReadEntry & { links: Link[] } {
+export function readEntry(database: DatabaseSync, planId: string, entryId: string): EntryWithLinks {
   const { entries, links } = readLog(database, planId);
   const wanted = idSchema.safeParse(entryId);
   const found = entries.find(({ id }) => id === wanted.data);
@@ -193,7 +194,7 @@ export function readEntry(database: DatabaseSync, planId: string, entryId: strin
 }
 
 // Links a newer entry to one that it replaces, and says whether that changed anything.
-function replace(database: DatabaseSync, entry: ReadEntry & { links: Link[] }, replacedBy: string): boolean {
+function replace(database: DatabaseSync, entry: EntryWithLinks, replacedBy: string): boolean {
   const joined = entry.links.find((link) => link.fromEntryId === replacedBy && link.toEntryId === entry.id);
   if (joined !== undefined) {
     if (joined.kind !== "replaces") {
@@ -232,12 +233,7 @@ function review(database: DatabaseSync, { id, type, reviewed, state }: ReadEntry
  * Marks one entry of a plan, and returns it as it is then. A mark that the entry already has changes nothing. Any
  * other stamps the entry and its plan, with the plan's next change number. The caller runs it in one transaction.
  */
-export function editEntry(
-  database: DatabaseSync,
-  planId: string,
-  entryId: string,
-  edit: EntryEdit,
-): ReadEntry & { links: Link[] } {
+export function editEntry(database: DatabaseSync, planId: string, entryId: string, edit: EntryEdit): EntryWithLinks {
   const entry = readEntry(database, planId, entryId);
   const changed = "replacedBy" in edit ? replace(database, entry, edit.replacedBy) : review(database, entry);
   if (!changed) {

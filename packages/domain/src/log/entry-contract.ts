@@ -56,6 +56,9 @@ export type EntryEdit = z.infer<typeof entryEditSchema>;
 // One entry, with the links from it and to it.
 const entryWithLinksSchema = readEntrySchema.safeExtend({ links: z.array(linkSchema) });
 
+/** An entry as it is read by itself, with the links from it and to it. */
+export type EntryWithLinks = z.infer<typeof entryWithLinksSchema>;
+
 const pathFor = (planId: string): string => `/api/plans/${idSchema.parse(planId)}/entries`;
 
 /** The API for entries. A plan's entries are added in batches and listed, and each is read and marked. */

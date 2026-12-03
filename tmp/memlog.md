@@ -136,7 +136,8 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-03 05:46 UTC | 128 | decision | One entry links to another at most once. Replaces 127, which the user confirmed. |
 | 2026-12-03 05:46 UTC | 129 | decision | An entry in a batch can link to a saved entry by its id, or to an earlier line of the same batch by that line's number. |
 | 2026-12-03 05:46 UTC | 130 | assumption | Each entry that is added or linked to takes the plan's next change number, so no two share one. |
-| 2026-12-03 06:11 UTC | 131 | assumption | A batch adds at most 100 entries, and an entry has at most 100 links. |
+| 2026-12-03 06:11 UTC | ~~131~~ | ~~assumption~~ | A batch adds at most 100 entries, and an entry has at most 100 links. |
 | 2026-12-03 19:40 UTC | 132 | decision | An assumption that no longer stands cannot be marked reviewed. |
 | 2026-12-03 19:40 UTC | 133 | decision | Sending a mark that an entry already has, reviewed or replaced by that entry, succeeds and changes nothing. |
 | 2026-12-03 19:40 UTC | 134 | assumption | An edit is sent to the marked entry and gives one mark: the newer entry that replaces it, or reviewed. A mark cannot be taken back, and only the marked entry takes a change number. |
+| 2026-12-03 19:55 UTC | 135 | assumption | A batch adds at most 100 entries, and a new entry is sent with at most 100 links. A later replaces mark can add a link beyond that. Replaces 131. |
