@@ -7,7 +7,8 @@ description: "How the application's packages, data, server, command, and web pag
 
 claude-plans is a planning studio for plans made with Claude, which runs on the user's own computer. It is the
 base that planning will be built on, and holds no plans yet. It is a server, a web page that says hello and
-offers color settings, and the `claude-plans` command, which installs, starts, checks, and stops the server.
+offers color settings, and the `claude-plans` command, which installs, starts, checks, and stops the server, and
+keeps projects through it.
 [Development and repository](0002-development-and-repository.md) describes how the repository around the
 application works.
 
@@ -213,10 +214,10 @@ directory has one name however its path was typed. A client has to name its own 
 
 ## Command line
 
-`cli` is the `claude-plans` command, with `install`, `start`, `stop`, and `health`. It runs either from the
-repository, with `npm run claude-plans`, or as a copy that `install` saved. The repository's copy must be given the
-full path of a data directory, so that code under development has no default that could lead to the real data. An
-installed copy uses the data directory that holds it, unless it is given another.
+`cli` is the `claude-plans` command, with `install`, `start`, `stop`, `health`, and `project`. It runs either from
+the repository, with `npm run claude-plans`, or as a copy that `install` saved. The repository's copy must be given
+the full path of a data directory, so that code under development has no default that could lead to the real data.
+An installed copy uses the data directory that holds it, unless it is given another.
 
 `start` may not import the backend, so it runs the server program as a separate process and waits for its report.
 In the foreground, it then waits for the server to end. A terminal's Ctrl+C reaches both programs, but another
@@ -232,6 +233,15 @@ port which another program now holds, so they first ask the server which data di
 not as a stopped server. `stop` waits until the server has removed its record, and succeeds when no server is
 running. `health` never starts one. It exits with 0 only if the report is ok, and `--json` prints the report as
 the server gave it.
+
+`project` adds, lists, shows, edits, and deletes projects, through the server's API only. Its commands find the
+server as `health` does, refuse a server of another version, and never start one. They are the first of the
+commands that Claude calls often, so what they share keeps output short. A write prints the name beside the id and
+nothing else, a list holds 50 projects unless asked for more and leaves out archived ones unless asked, and cut
+output says how to read the rest. `--json` gives the same on one line. Stored text is printed without control
+characters, and each line of a description is indented, so that nothing stored can pass for other output. A mistake
+in what was typed prints the problem and where the help is, and exits with 2. Tests limit the characters that the
+commands print.
 
 ## Install
 

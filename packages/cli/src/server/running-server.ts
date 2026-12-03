@@ -60,6 +60,8 @@ function parsed(json: string): unknown {
 export interface ServerRequest {
   readonly method?: string;
   readonly headers?: Readonly<Record<string, string>>;
+  /** Sent as JSON. */
+  readonly body?: unknown;
 }
 
 /** What a program on a port answered. The body is what its JSON holds, or nothing if it is not JSON. */
@@ -75,16 +77,18 @@ export interface ServerAnswer {
 export async function askServer(
   port: number,
   path: string,
-  { method = "GET", headers = {} }: ServerRequest = {},
+  { method = "GET", headers = {}, body }: ServerRequest = {},
   timeout = answerTimeoutMilliseconds,
 ): Promise<ServerAnswer> {
   const signal = AbortSignal.timeout(timeout);
   try {
     const { promise, resolve, reject } = Promise.withResolvers<IncomingMessage>();
     // A connection of its own never reuses one to a server that has stopped.
-    const sent = request({ host: "127.0.0.1", port, path, method, headers, signal, agent: false }, resolve);
+    const json = body === undefined ? undefined : JSON.stringify(body);
+    const all = json === undefined ? headers : { ...headers, "content-type": "application/json" };
+    const sent = request({ host: "127.0.0.1", port, path, method, headers: all, signal, agent: false }, resolve);
     sent.on("error", reject);
-    sent.end();
+    sent.end(json);
     const response = await promise;
     return { status: response.statusCode, body: parsed(await text(response)) };
   } catch (error) {

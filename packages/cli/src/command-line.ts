@@ -8,6 +8,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 
 import { createLogger } from "@claude-plans/logging";
 
+import { type Command, type CommandGroup, text, UsageMistake } from "./command.ts";
 import { reportHealth } from "./commands/health.ts";
 import { installApplication } from "./commands/install.ts";
 import { startServer } from "./commands/start.ts";
@@ -15,6 +16,8 @@ import { stopServer } from "./commands/stop.ts";
 import { errorMessage } from "./error-message.ts";
 import { requireCurrentBuild } from "./install/outdated-build.ts";
 import { Refusal } from "./install/refusal.ts";
+import { printable } from "./output/printed.ts";
+import { projectCommands } from "./projects/project-commands.ts";
 import { type Surroundings, targetDirectory } from "./surroundings.ts";
 import type { Terminal } from "./terminal.ts";
 
@@ -25,21 +28,11 @@ const usage = `Usage:
   claude-plans start [--data-directory <path>] [--detached] [--port <number>] [--log-level <level>]
   claude-plans stop [--data-directory <path>]
   claude-plans health [--data-directory <path>] [--json]
+  claude-plans project <command>   Keeps projects. See claude-plans help project.
 
 An installed command uses the data directory that it was installed in unless another is given. The repository's
 own copy, run with npm run claude-plans, always needs one, and never takes the real one. The first install of the
 real application is: npm run install:studio`;
-
-type Values = Readonly<Record<string, unknown>>;
-
-interface Command {
-  readonly options: ParseArgsOptionsConfig;
-  /** Whether an outdated build refuses it. Installing and stopping always work. */
-  readonly needsCurrentBuild?: true;
-  readonly run: (dataDirectory: string, values: Values, terminal: Terminal, from: Surroundings) => Promise<number>;
-}
-
-const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
 const commands = new Map<string, Command>([
   [
@@ -54,7 +47,7 @@ const commands = new Map<string, Command>([
     {
       options: { detached: { type: "boolean" }, port: { type: "string" }, "log-level": { type: "string" } },
       needsCurrentBuild: true,
-      run: (dataDirectory, values, terminal) => {
+      run: (dataDirectory, { values }, terminal) => {
         const detached = values["detached"] === true;
         const logLevel = text(values["log-level"]);
         return startServer({ dataDirectory, detached, port: text(values["port"]), logLevel }, terminal);
@@ -67,23 +60,40 @@ const commands = new Map<string, Command>([
     {
       options: { json: { type: "boolean" } },
       needsCurrentBuild: true,
-      run: (dataDirectory, values, terminal, { version }) =>
+      run: (dataDirectory, { values }, terminal, { version }) =>
         reportHealth({ dataDirectory, version, json: values["json"] === true }, terminal),
     },
   ],
 ]);
 
-function readValues(command: Command, given: readonly string[], surroundings: Surroundings) {
-  const options: ParseArgsOptionsConfig = { ...command.options, "data-directory": { type: "string" } };
-  const values: Values = parseArgs({ args: [...given], options }).values;
-  const target = { typed: text(values["data-directory"]), studio: values["studio"] === true };
-  return { dataDirectory: targetDirectory(surroundings, target), values };
-}
+const groups = new Map<string, CommandGroup>([["project", projectCommands]]);
 
 interface Invocation {
+  /** The command's words, such as "project add". */
   readonly name: string;
   readonly command: Command;
   readonly given: readonly string[];
+}
+
+// The arguments must be the ones that the command names, no fewer and no more.
+function requireArguments({ takes = [] }: Command, given: readonly string[]): void {
+  const absent = takes[given.length];
+  if (absent !== undefined) {
+    throw new UsageMistake(`Give ${absent}.`);
+  }
+  const extra = given[takes.length];
+  if (extra !== undefined) {
+    throw new UsageMistake(`Unexpected argument "${printable(extra)}".`);
+  }
+}
+
+function readTyped({ command, given }: Invocation, surroundings: Surroundings) {
+  const options: ParseArgsOptionsConfig = { ...command.options, "data-directory": { type: "string" } };
+  const allowPositionals = (command.takes?.length ?? 0) > 0;
+  const { values, positionals } = parseArgs({ args: [...given], options, allowPositionals });
+  requireArguments(command, positionals);
+  const target = { typed: text(values["data-directory"]), studio: values["studio"] === true };
+  return { dataDirectory: targetDirectory(surroundings, target), typed: { values, given: positionals } };
 }
 
 // Only a plain install's copy is meant to keep up with master. Any other copy was made to try particular code.
@@ -95,20 +105,30 @@ function checkBuild({ needsCurrentBuild }: Command, surroundings: Surroundings, 
   }
 }
 
+// A mistake in what was typed gets what is wrong and where the help is, not the whole help.
+function explain(terminal: Terminal, problem: string, group?: string): number {
+  terminal.printError(`${problem}\nSee claude-plans help${group === undefined ? "" : ` ${group}`}`);
+  return usageMistake;
+}
+
 async function runCommand(invocation: Invocation, terminal: Terminal, surroundings: Surroundings): Promise<number> {
-  const { name, command, given } = invocation;
+  const { name, command } = invocation;
+  const [first = ""] = name.split(" ");
+  const group = groups.has(first) ? first : undefined;
   let read;
   try {
-    read = readValues(command, given, surroundings);
+    read = readTyped(invocation, surroundings);
   } catch (error) {
-    terminal.printError(`${errorMessage(error)}\n\n${usage}`);
-    return usageMistake;
+    return explain(terminal, errorMessage(error), group);
   }
-  const { dataDirectory, values } = read;
+  const { dataDirectory, typed } = read;
   try {
     checkBuild(command, surroundings, terminal);
-    return await command.run(dataDirectory, values, terminal, surroundings);
+    return await command.run(dataDirectory, typed, terminal, surroundings);
   } catch (error) {
+    if (error instanceof UsageMistake) {
+      return explain(terminal, error.message, group);
+    }
     terminal.printError(errorMessage(error));
     // A directory that does not exist is not created only to hold this entry.
     if (!(error instanceof Refusal) && existsSync(dataDirectory)) {
@@ -118,21 +138,46 @@ async function runCommand(invocation: Invocation, terminal: Terminal, surroundin
   }
 }
 
+// Runs one of the commands that share a first word. Without a second word, it prints their help as a mistake.
+async function runGrouped(
+  [first, second, ...rest]: readonly string[],
+  group: CommandGroup,
+  terminal: Terminal,
+  surroundings: Surroundings,
+): Promise<number> {
+  if (second === undefined) {
+    terminal.printError(group.help);
+    return usageMistake;
+  }
+  const command = group.commands.get(second);
+  if (command === undefined) {
+    return explain(terminal, `Unknown command "${printable(`${String(first)} ${second}`)}".`, first);
+  }
+  return runCommand({ name: `${String(first)} ${second}`, command, given: rest }, terminal, surroundings);
+}
+
 /** Runs what was typed after "claude-plans", and returns the exit code: 2 if it could not be understood. */
 export async function runCommandLine(
   given: readonly string[],
   terminal: Terminal,
   surroundings: Surroundings,
 ): Promise<number> {
-  const [name = "", ...rest] = given;
+  const [name, ...rest] = given;
   if (name === "help" || given.includes("--help")) {
-    terminal.print(usage);
+    const asked = name === "help" ? rest[0] : name;
+    terminal.print(groups.get(asked ?? "")?.help ?? usage);
     return 0;
   }
-  const command = commands.get(name);
-  if (command === undefined) {
+  if (name === undefined) {
     terminal.printError(usage);
     return usageMistake;
   }
-  return runCommand({ name, command, given: rest }, terminal, surroundings);
+  const group = groups.get(name);
+  if (group !== undefined) {
+    return runGrouped(given, group, terminal, surroundings);
+  }
+  const command = commands.get(name);
+  return command === undefined
+    ? explain(terminal, `Unknown command "${printable(name)}".`)
+    : runCommand({ name, command, given: rest }, terminal, surroundings);
 }

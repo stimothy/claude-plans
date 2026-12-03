@@ -40,8 +40,9 @@ describe("the command line", () => {
 
   it.each([
     [[], "Usage:"],
-    [["restart"], "Usage:"],
-    [["toString"], "Usage:"],
+    [["restart"], 'Unknown command "restart".\nSee claude-plans help'],
+    [["toString"], 'Unknown command "toString".'],
+    [["project"], "claude-plans project add <name>"],
     [["stop"], "--data-directory must give a full path"],
     [["stop", "--data-directory", ".claude-plans"], "--data-directory must give a full path"],
   ])("refuses %j with exit code 2", async (given, problem) => {
@@ -51,8 +52,7 @@ describe("the command line", () => {
     expect(result.errors).toContain(problem);
   });
 
-  // Each has a data directory, so that only the named problem can refuse it. The usage names every option, so only
-  // the first line is checked.
+  // Each has a data directory, so that only the named problem can refuse it.
   it.each([
     [["stop", "--port", "4311"], "Unknown option '--port'"],
     [["health", "--detached"], "Unknown option '--detached'"],
@@ -65,6 +65,7 @@ describe("the command line", () => {
 
     expect(result.code).toBe(2);
     expect(result.errors.split("\n")[0]).toContain(problem);
+    expect(result.errors.split("\n").slice(1)).toEqual(["See claude-plans help"]);
   });
 
   it("gives the server the typed port and log level, and leaves out what was not typed", async () => {

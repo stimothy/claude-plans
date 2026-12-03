@@ -5,7 +5,7 @@
  */
 import { healthContract, type HealthReport } from "@claude-plans/domain";
 
-import { Refusal } from "../install/refusal.ts";
+import { requireSameVersion } from "../api/server-api.ts";
 import { askServer, findServer } from "../server/running-server.ts";
 import type { Terminal } from "../terminal.ts";
 
@@ -25,17 +25,6 @@ export interface HealthOptions {
   readonly version: string;
   /** Whether to print the report as JSON. */
   readonly json: boolean;
-}
-
-// Only the version is read, because a server of another version may report the rest differently.
-function requireSameVersion(body: unknown, own: string): void {
-  const { version } = healthContract.read.response.pick({ version: true }).parse(body);
-  if (version !== own) {
-    throw new Refusal(
-      `The running server is version ${version}, but this command is version ${own}. ` +
-        "Stop the server, run install, and start the server again.",
-    );
-  }
 }
 
 /**

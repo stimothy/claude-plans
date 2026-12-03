@@ -58,6 +58,20 @@ use data other than the installation's own. With another directory, `install` bu
 out, including uncommitted changes, without the checks on `master`. The server accepts connections only from your
 computer, and has no login, so other programs on your computer can use it.
 
+### Projects
+
+With the server running, the command keeps projects, which the web page does not show yet:
+
+| Command                                          | What it does                                        |
+| ------------------------------------------------ | --------------------------------------------------- |
+| `claude-plans project add <name> --title <text>` | Adds a project, and prints its name and id.         |
+| `claude-plans project list`                      | Lists projects. `--all` includes archived ones.     |
+| `claude-plans project show <id>`                 | Shows one project.                                  |
+| `claude-plans project edit <id>`                 | Changes a project, or archives it with `--archive`. |
+| `claude-plans project delete <id>`               | Deletes a project that no plan covers.              |
+
+`claude-plans help project` lists every option, and each command also takes `--json`.
+
 ### Update
 
 Update the clone's `master`, then install and start again:
