@@ -247,7 +247,9 @@ commands print.
 main checkout, which every worktree of a repository shares, and compares it with the saved paths as the disk
 spells them now. `--project` names a project instead, and works outside Git. A repository path given to `add` or
 `edit` is saved as the main checkout of the repository that holds it, and printed, since only that can match. A
-directory in which Git finds no main checkout is saved as given.
+directory outside Git, or in a repository that has no main checkout, is saved as given, while one that Git cannot
+answer for is refused. If several saved paths lead to one checkout, the lookup names those projects instead of
+choosing one.
 
 ## Install
 

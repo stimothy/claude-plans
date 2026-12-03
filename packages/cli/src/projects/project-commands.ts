@@ -73,12 +73,11 @@ function repository(given: unknown): string | undefined {
 // What a write prints: the name beside the id, and nothing that the caller sent besides. The repository's path is
 // added when one was given, because what is saved may not be what was typed.
 function written({ id, shortName, repositoryPath }: Project, { json, repository: given }: Typed["values"]): string[] {
-  const saved = given === undefined || repositoryPath === null ? {} : { repositoryPath };
+  const saved = given === undefined ? null : repositoryPath;
   if (json === true) {
-    return [jsonLine({ id, shortName, ...saved })];
+    return [jsonLine({ id, shortName, ...(saved === null ? {} : { repositoryPath: saved }) })];
   }
-  const more = Object.values(saved).map((path) => `repository: ${printable(path)}`);
-  return [`${shortName} ${id}`, ...more];
+  return [`${shortName} ${id}`, ...(saved === null ? [] : [`repository: ${printable(saved)}`])];
 }
 
 // Only what was typed is sent.

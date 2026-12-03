@@ -3,67 +3,83 @@
  *
  * @packageDocumentation
  */
-import { realpathSync } from "node:fs";
-import { basename, dirname } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 import { type Project, projectsContract } from "@claude-plans/domain";
 
 import type { ServerApi } from "../api/server-api.ts";
+import { checkoutOf, onDisk } from "../install/checkout.ts";
 import { Refusal } from "../install/refusal.ts";
-import { runGit } from "../install/run-program.ts";
 import { printable } from "../output/printed.ts";
 
-const asked = ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"];
-
-// A path as the disk spells it, with links followed. One that leads nowhere stays as it is.
-function onDisk(path: string): string {
-  try {
-    return realpathSync.native(path);
-  } catch {
-    return path;
-  }
-}
-
-// The main checkout of the Git repository that holds a directory, which its worktrees share.
-function mainCheckout(directory: string): string {
-  const [top = "", gitDirectory = "", commonDirectory = ""] = runGit(directory, asked).split("\n").map(onDisk);
+// The main checkout of the Git repository that holds a directory, which its worktrees share. A worktree shows
+// where that is only through a usual .git directory, so another repository may have none.
+function mainCheckout(directory: string): string | undefined {
+  const { top, gitDirectory, commonDirectory } = checkoutOf(directory);
   if (gitDirectory === commonDirectory) {
     return top;
   }
-  // This is a worktree. Only a usual .git directory shows where the main checkout is.
-  if (basename(commonDirectory) !== ".git") {
-    throw new Error("This repository has no main checkout.");
-  }
-  return dirname(commonDirectory);
+  return basename(commonDirectory) === ".git" ? dirname(commonDirectory) : undefined;
 }
 
-/** Returns the path to save for a repository: its main checkout, or the directory itself if Git finds none. */
+// The first line of what went wrong, which is what Git said.
+function said(error: unknown): string {
+  const [line = ""] = error instanceof Error ? error.message.split("\n") : [];
+  return printable(line);
+}
+
+// Whether a directory or one above it holds what makes Git take it for a checkout.
+function looksLikeGit(directory: string): boolean {
+  const above = dirname(directory);
+  return existsSync(join(directory, ".git")) || (above !== directory && looksLikeGit(above));
+}
+
+/**
+ * Returns the path to save for a repository: its main checkout, or the directory itself where there is none. It
+ * refuses a directory that is in Git when Git cannot say, because that path could never be matched.
+ */
 export function repositoryToSave(directory: string): string {
   try {
-    return mainCheckout(directory);
-  } catch {
-    // The server then refuses a directory that does not exist.
+    return mainCheckout(directory) ?? directory;
+  } catch (error) {
+    // The server refuses a directory that does not exist.
+    if (existsSync(directory) && looksLikeGit(directory)) {
+      throw new Refusal(`Git cannot say where the main checkout is. Nothing was changed.\n${said(error)}`);
+    }
     return directory;
   }
 }
 
 function checkoutHere(): string {
+  const refused = "Cannot find the repository of this directory. Give <id> or --project <id>.";
+  let found;
   try {
-    return mainCheckout(process.cwd());
+    found = mainCheckout(process.cwd());
   } catch (error) {
-    const [said = ""] = error instanceof Error ? error.message.split("\n") : [];
-    throw new Refusal(`Cannot find the repository of this directory. Give <id> or --project <id>.\n${printable(said)}`);
+    throw new Refusal(`${refused}\n${said(error)}`);
   }
+  if (found === undefined) {
+    throw new Refusal(`${refused}\nThis repository has no main checkout.`);
+  }
+  return found;
 }
 
-/** Returns the project whose repository the command runs in. A refusal ends with how to see the projects. */
+/** Returns the project whose repository the command runs in. A refusal says what to do next. */
 export async function currentProject(api: ServerApi, seeProjects: string): Promise<Project> {
   const checkout = checkoutHere();
   const { method, response } = projectsContract.list;
   const { projects } = await api.send({ method, path: projectsContract.path }, response);
-  const found = projects.find(({ repositoryPath }) => repositoryPath !== null && onDisk(repositoryPath) === checkout);
+  const [found, ...others] = projects.filter(
+    ({ repositoryPath }) => repositoryPath !== null && onDisk(repositoryPath) === checkout,
+  );
   if (found === undefined) {
     throw new Refusal(`No project has the repository ${printable(checkout)}. Give --project <id>. ${seeProjects}`);
+  }
+  // Possible once a saved directory has been replaced by a link. Picking one could be the wrong one.
+  if (others.length > 0) {
+    const names = [found, ...others].map(({ shortName, id }) => `${shortName} ${id}`).join(", ");
+    throw new Refusal(`Several projects have the repository ${printable(checkout)}: ${names}. Give --project <id>.`);
   }
   return found;
 }

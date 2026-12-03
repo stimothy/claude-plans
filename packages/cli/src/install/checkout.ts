@@ -9,8 +9,8 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { Refusal } from "./refusal.ts";
 import { runGit } from "./run-program.ts";
 
-// Gives a path as the disk names it, for as much of it as exists, however it was typed or linked.
-function onDisk(path: string): string {
+/** Returns a path as the disk names it, for as much of it as exists, however it was typed or linked. */
+export function onDisk(path: string): string {
   try {
     return realpathSync.native(path);
   } catch {
@@ -23,19 +23,29 @@ const trueName = (path: string): string => onDisk(resolve(path));
 // Some file systems ignore letter case. Ignoring it everywhere can only protect more where access is refused.
 const comparable = (path: string): string => trueName(path).toLowerCase();
 
-interface Checkout {
+/** What Git says about the checkout that holds a directory, with each path as the disk names it. */
+export interface Checkout {
+  /** The top directory of the checkout. */
+  readonly top: string;
   readonly gitDirectory: string;
   /** The directory that the main checkout and its worktrees share. */
   readonly commonDirectory: string;
 }
 
-function readCheckout(repository: string): Checkout {
+/** Returns the checkout that holds a directory. */
+export function checkoutOf(directory: string): Checkout {
   const asked = ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"];
-  const [top = "", gitDirectory = "", commonDirectory = ""] = runGit(repository, asked).split("\n");
-  if (comparable(top) !== comparable(repository)) {
+  const [top = "", gitDirectory = "", commonDirectory = ""] = runGit(directory, asked).split("\n");
+  return { top: trueName(top), gitDirectory: trueName(gitDirectory), commonDirectory: trueName(commonDirectory) };
+}
+
+// The checkout whose top is the repository itself.
+function readCheckout(repository: string): Checkout {
+  const found = checkoutOf(repository);
+  if (comparable(found.top) !== comparable(repository)) {
     throw new Error(`${repository} is not the top of a checkout.`);
   }
-  return { gitDirectory: trueName(gitDirectory), commonDirectory: trueName(commonDirectory) };
+  return found;
 }
 
 /** Returns the real data directory, which is .claude-plans in the main checkout, even when asked from a worktree. */

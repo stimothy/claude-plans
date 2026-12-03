@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, symlinkSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -65,6 +65,26 @@ describe("the repository path that is given", () => {
     expect(rest).toEqual([`repository: ${plain}`]);
   });
 
+  it("is refused where Git cannot say which main checkout holds it", async () => {
+    const broken = join(root, "broken");
+    mkdirSync(join(broken, "inside"), { recursive: true });
+    writeFileSync(join(broken, ".git"), `gitdir: ${join(root, "nowhere")}\n`);
+
+    const result = await project("add", "studio", "--title", "A", "--repository", join(broken, "inside"));
+
+    expect(result.code).toBe(1);
+    expect(result.errors).toMatch(/^Git cannot say where the main checkout is\. Nothing was changed\.\n.+nowhere/);
+    expect(await lines("list")).toEqual(["No projects."]);
+  });
+
+  it("is printed only by a write that gives it", async () => {
+    const { id } = await add("studio", "--repository", checkout);
+
+    expect(await lines("edit", id, "--title", "Another")).toEqual([`studio ${id}`]);
+    expect(await lines("edit", id, "--title", "A", "--json")).toEqual([`{"id":"${id}","shortName":"studio"}`]);
+    expect(await lines("delete", id)).toEqual([`studio ${id}`]);
+  });
+
   it("is still refused when there is no such directory", async () => {
     const result = await project("add", "studio", "--title", "A", "--repository", join(root, "absent"));
 
@@ -115,6 +135,33 @@ describe("project show without an id", () => {
     from(after);
 
     expect(await shown()).toBe(`studio ${id}`);
+  });
+
+  it("passes over a saved directory that is gone", async () => {
+    const gone = join(root, "gone");
+    mkdirSync(gone);
+    await add("gone", "--repository", gone);
+    rmSync(gone, { recursive: true });
+    const { id } = await add("studio", "--repository", checkout);
+    from(checkout);
+
+    expect(await shown()).toBe(`studio ${id}`);
+  });
+
+  it("names every project whose saved path now leads to the repository", async () => {
+    const old = join(root, "old");
+    mkdirSync(old);
+    const { id: first } = await add("alpha", "--repository", old);
+    const { id: second } = await add("beta", "--repository", checkout);
+    rmSync(old, { recursive: true });
+    symlinkSync(checkout, old, "junction");
+
+    const errors = await refusedFrom(checkout);
+    rmSync(old);
+
+    expect(errors).toBe(
+      `Several projects have the repository ${checkout}: alpha ${first}, beta ${second}. Give --project <id>.`,
+    );
   });
 
   it("finds a main checkout whose Git directory is elsewhere", async () => {
