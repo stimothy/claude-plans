@@ -163,11 +163,12 @@ entries, each with at most 100 links. A list can be narrowed by type, state, mak
 summary or detail, and all that is given must match. It holds 50 entries unless asked for more or fewer, up to
 1,000, in the order of their numbers, and says how to ask for the rest. With `since`, it holds only what was added,
 edited, or ended after that change number, in the order of the changes. It gives the log's latest change number
-only when it holds everything that matches. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from
-it and to it. Each entry is given with its state and the entry that ended it. A refused batch says which line is
-wrong, counted from 1. `PATCH` on an entry gives it one mark: the newer entry that replaces it, or that the user
-has reviewed an assumption that still stands. A mark that the entry already has changes nothing, and a mark is not
-taken back. Nothing changes an entry's wording or deletes an entry.
+only when it holds everything that matches. A list of changes that is also narrowed does not say which entries
+stopped matching. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from it and to it. Each entry
+is given with its state and the entry that ended it. A refused batch says which line is wrong, counted from 1.
+`PATCH` on an entry gives it one mark: the newer entry that replaces it, or that the user has reviewed an
+assumption that still stands. A mark that the entry already has changes nothing, and a mark is not taken back.
+Nothing changes an entry's wording or deletes an entry.
 
 Each request opens the database for itself. A change is one transaction, and so is a read, so that it sees one
 moment.

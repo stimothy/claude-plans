@@ -146,3 +146,4 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-03 20:20 UTC | 138 | assumption | Every filter given to a list must match. A text filter looks in summaries and details, in either letter case. |
 | 2026-12-03 20:20 UTC | 139 | assumption | A list can be asked for at most 1,000 entries at a time. |
 | 2026-12-03 20:20 UTC | 140 | assumption | A list that is not of changes gives the change number only when it holds every match from the start. Reading the changes since 0 reads a long log in parts and ends with the number. |
+| 2026-12-03 20:35 UTC | 141 | assumption | A list of changes that is also narrowed holds the changed entries that match now, and does not say which stopped matching. A view is kept current from changes that are not narrowed. |

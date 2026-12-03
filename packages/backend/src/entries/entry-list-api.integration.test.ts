@@ -30,6 +30,12 @@ const mixed = () =>
     decision,
   );
 
+// The numbers of the two entries that each link of a list joins, from the newer one.
+const joined = (log: Awaited<ReturnType<typeof added>>, { links }: Awaited<ReturnType<typeof asked>>) => {
+  const numberOf = new Map(log.map(({ id, number }) => [id, number]));
+  return links.map(({ fromEntryId, toEntryId }) => [numberOf.get(fromEntryId), numberOf.get(toEntryId)]);
+};
+
 describe("a narrowed list", () => {
   it.each([
     [{ type: "question" }, [1, 4]],
@@ -49,13 +55,22 @@ describe("a narrowed list", () => {
   });
 
   it("gives the links from and to the entries that it holds, and no others", async () => {
-    const [first, second, third, , fifth] = await mixed();
+    const log = await mixed();
     // A link between two entries that the list does not hold.
-    await replace(third?.id ?? "", fifth?.id ?? "");
+    await replace(log[2]?.id ?? "", log[4]?.id ?? "");
 
-    const { links } = await asked({ state: "answered" });
+    expect(joined(log, await asked({ state: "answered" }))).toEqual([[2, 1]]);
+  });
+});
 
-    expect(links.map(({ fromEntryId, toEntryId }) => [fromEntryId, toEntryId])).toEqual([[second?.id, first?.id]]);
+describe("the links of a narrowed list", () => {
+  it("include those that go to an entry that it does not hold", async () => {
+    const log = await mixed();
+
+    const list = await asked({ type: "decision" });
+
+    expect(list.entries.map(({ number }) => number)).toEqual([2, 5]);
+    expect(joined(log, list)).toEqual([[2, 1]]);
   });
 });
 
@@ -83,6 +98,18 @@ describe("a long list", () => {
 
     expect(all.entries).toHaveLength(60);
     expect([all.next, all.change]).toEqual([null, 60]);
+  });
+
+  it("continues a narrowed list after the number of the last entry held", async () => {
+    await mixed();
+
+    const part = await asked({ maker: "claude", limit: 2 });
+    const rest = await asked({ maker: "claude", limit: 2, after: 3 });
+
+    expect(part.entries.map(({ number }) => number)).toEqual([1, 3]);
+    expect(part.next).toEqual({ after: 3 });
+    expect(rest.entries.map(({ number }) => number)).toEqual([4]);
+    expect(rest.next).toBeNull();
   });
 
   it("says nothing follows when it holds exactly as many as match", async () => {
@@ -125,6 +152,20 @@ describe("what changed since a number", () => {
     expect(part.change).toBeNull();
     expect(rest.entries.map(({ id }) => id)).toEqual([third?.id, first?.id]);
     expect([rest.next, rest.change]).toEqual([null, 4]);
+  });
+
+  it("cuts after the oldest changes, and continues from the change number of the last one held", async () => {
+    const [, , third, , fifth] = await mixed();
+    // The last changes are now: 2 at 2, 1 at 3, 4 at 5, 5 at 6, and 3 at 7.
+    await replace(third?.id ?? "", fifth?.id ?? "");
+
+    const part = await asked({ since: 0, limit: 3 });
+    const rest = await asked({ since: 5 });
+
+    expect(part.entries.map(({ number }) => number)).toEqual([2, 1, 4]);
+    expect([part.next, part.change]).toEqual([{ since: 5 }, null]);
+    expect(rest.entries.map(({ number }) => number)).toEqual([5, 3]);
+    expect([rest.next, rest.change]).toEqual([null, 7]);
   });
 
   it("may be narrowed, and then follows only the entries that match", async () => {

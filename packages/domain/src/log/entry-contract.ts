@@ -36,8 +36,8 @@ export const newEntrySchema = z.strictObject({
 /** What a client sends for one new entry. */
 export type NewEntry = z.input<typeof newEntrySchema>;
 
-// An entry as it is read: with whether it stands, and what ended it.
-const readEntrySchema = entrySchema.safeExtend(entryStatusSchema.shape);
+/** Checks an entry as it is read: with whether it stands, and what ended it. */
+export const readEntrySchema = entrySchema.safeExtend(entryStatusSchema.shape);
 
 /** An entry, with its state and the id of the entry that ended it, if one did. */
 export type ReadEntry = z.infer<typeof readEntrySchema>;
@@ -77,7 +77,10 @@ const listQuerySchema = z
     answerBy: personSchema.exactOptional(),
     /** Text that the summary or the detail has, in either letter case. */
     text: z.string().min(1).max(300).exactOptional(),
-    /** Only what was added, edited, or ended after this change number, in the order of the changes. */
+    /**
+     * Only what was added, edited, or ended after this change number, in the order of the changes. With another
+     * filter, it holds the changed entries that match now, and does not say which ones stopped matching.
+     */
     since: numberSchema.exactOptional(),
     /** Only the entries with numbers after this one, to continue a list that is not in the order of changes. */
     after: numberSchema.exactOptional(),
