@@ -82,7 +82,8 @@ order of the changes and says where to continue, without printing the latest num
   to get the next ones (81).
 - Tests limit the characters that each command prints, and Claude can ask for more (77).
 - A summary has at most 300 characters, and detail at most 4,000.
-- Several entries are added in one call, as JSON lines on standard input. A refused batch names the bad line.
+- Several entries are added in one call, as JSON lines on standard input. A line can link to an earlier line of
+  the batch by its line number (129). A refused batch names the bad line.
 - The digest gives the change number, and with `--since`, Claude need not read unchanged entries again.
 - Output has no banners, table borders, color codes, or success messages beyond the line that is needed.
 - A mistake prints the problem and the fix, not the whole help.

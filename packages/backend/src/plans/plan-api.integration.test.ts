@@ -1,6 +1,7 @@
 import { type Plan, planSchema, plansContract, type Project } from "@claude-plans/domain";
 import { describe, expect, it, vi } from "vitest";
 
+import { addEntries } from "../entries/entry-store.ts";
 import { at as projectAt, useTestProjects, everyRequest, missing } from "../projects/test-projects.ts";
 
 const {
@@ -158,6 +159,21 @@ describe("the plan API", () => {
     expect(await send("POST", path, second)).toEqual(refused);
     expect(await send("PATCH", at(other.id), { shortName: "studio" })).toEqual(refused);
     expect(await send("PATCH", at(taken.id), { shortName: "studio" })).toMatchObject({ status: 200 });
+  });
+
+  it("keeps a plan whose log has an entry", async () => {
+    const kept = await create("kept", await createProject("studio"));
+    inDatabase((database) =>
+      addEntries(database, kept.id, [{ type: "decision", summary: "s", detail: "", maker: "user" }]),
+    );
+
+    const refused = await send("DELETE", at(kept.id));
+
+    expect(refused).toMatchObject({
+      status: 409,
+      body: { message: "A plan with log entries cannot be deleted. It can be archived." },
+    });
+    expect(await send("GET", at(kept.id))).toMatchObject({ status: 200 });
   });
 
   it("deletes only the plan that is named, and its links, so that a project it alone covered can go", async () => {

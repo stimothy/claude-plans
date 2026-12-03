@@ -14,7 +14,8 @@ const time = `${digits(4)}-${digits(2)}-${digits(2)}T${digits(2)}:${digits(2)}:$
 const timeColumn = (name: string): string => `${name} TEXT NOT NULL CHECK (${name} GLOB '${time}')`;
 
 // What every table starts with. None has a default, because only the backend makes ids and times.
-const metadata = `
+/** The columns that every table starts with. */
+export const metadata = `
   id TEXT NOT NULL PRIMARY KEY,
   ${timeColumn("created_at")},
   ${timeColumn("updated_at")}

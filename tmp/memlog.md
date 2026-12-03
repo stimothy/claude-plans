@@ -132,4 +132,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-03 05:18 UTC | 124 | decision | An assumption that the user agrees with, but adds to or adjusts, is confirmed if its main point holds. It is overturned only if the user decides otherwise. Replaces 121, which the user confirmed. |
 | 2026-12-03 05:18 UTC | 125 | assumption | An entry's summary is one line of 1 to 300 characters, and its detail up to 4,000. |
 | 2026-12-03 05:18 UTC | 126 | assumption | When several entries link to one entry, the newest says how it ended, except that a question that anything resolved is answered, by the newest entry that resolved it. |
-| 2026-12-03 05:36 UTC | 127 | assumption | One entry links to another at most once. |
+| 2026-12-03 05:36 UTC | ~~127~~ | ~~assumption~~ | One entry links to another at most once. |
+| 2026-12-03 05:46 UTC | 128 | decision | One entry links to another at most once. Replaces 127, which the user confirmed. |
+| 2026-12-03 05:46 UTC | 129 | decision | An entry in a batch can link to a saved entry by its id, or to an earlier line of the same batch by that line's number. |
+| 2026-12-03 05:46 UTC | 130 | assumption | Each entry that is added or linked to takes the plan's next change number, so no two share one. |

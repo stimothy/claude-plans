@@ -1,10 +1,10 @@
-import { execFile } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import { afterAll, expect, it } from "vitest";
+
+import { runTogether } from "./run-together.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "claude-plans-shared-log-"));
 const writers = 4;
@@ -16,25 +16,18 @@ afterAll(() => {
 
 // Several commands may run at once, and they all append to the same file.
 it("keeps every entry whole when several programs write at the same time", async () => {
-  // Each program waits for all of them to be ready, so that they write at the same time.
-  const program = `
-    import { readdirSync, writeFileSync } from "node:fs";
-    import { createLogger } from ${JSON.stringify(new URL("index.ts", import.meta.url).href)};
-    const [dataDirectory, writer] = process.argv.slice(1);
-    const now = () => new Date("2026-03-15T12:00:00.000Z");
-    const log = createLogger({ dataDirectory, program: "cli", level: "info", now });
-    writeFileSync(dataDirectory + "/ready-" + writer, "");
-    while (readdirSync(dataDirectory).filter((name) => name.startsWith("ready-")).length < ${String(writers)});
-    for (let entry = 0; entry < ${String(entriesEach)}; entry += 1) {
-      log.info(writer.repeat(500));
-    }
-  `;
-
-  await Promise.all(
-    Array.from({ length: writers }, (_, writer) =>
-      promisify(execFile)(process.execPath, ["--input-type=module", "--eval", program, directory, String(writer)]),
-    ),
-  );
+  await runTogether(directory, writers, {
+    setup: `
+      import { createLogger } from ${JSON.stringify(new URL("index.ts", import.meta.url).href)};
+      const now = () => new Date("2026-03-15T12:00:00.000Z");
+    `,
+    work: `
+      const log = createLogger({ dataDirectory: directory, program: "cli", level: "info", now });
+      for (let entry = 0; entry < ${String(entriesEach)}; entry += 1) {
+        log.info(writer.repeat(500));
+      }
+    `,
+  });
 
   expect(readdirSync(join(directory, "logs"))).toEqual(["cli-2026-03-15.log"]);
   const lines = readFileSync(join(directory, "logs", "cli-2026-03-15.log"), "utf8")

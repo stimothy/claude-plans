@@ -10,28 +10,9 @@ import { migrate } from "../migrate.ts";
 import { databaseFile, readSchemaVersion } from "../schema-version.ts";
 import { queryRows, useTestDirectory } from "../test-database.ts";
 import { migrations } from "./index.ts";
-
-type Row = Readonly<Record<string, string | number | Uint8Array | null>>;
+import { count, insert as insertInto, metadata, plan, project, type Row } from "./test-rows.ts";
 
 const directory = useTestDirectory();
-const time = "2026-01-02T03:04:05.006Z";
-const metadata = (id: string): Row => ({ id, created_at: time, updated_at: time });
-const project = (id: string, changes: Row = {}): Row => ({
-  ...metadata(id),
-  short_name: `name-${id}`,
-  title: "A project",
-  description: "",
-  archived: 0,
-  repository_path: null,
-  ...changes,
-});
-const plan = (id: string, changes: Row = {}): Row => ({
-  ...metadata(id),
-  short_name: `name-${id}`,
-  title: "A plan",
-  state: "planning",
-  ...changes,
-});
 const link = (id: string, changes: Row = {}): Row => ({
   ...metadata(id),
   project_id: "project",
@@ -46,13 +27,9 @@ const tables = [
 
 let database: DatabaseSync;
 
-function insert(table: string, row: Row): void {
-  const columns = Object.keys(row);
-  const places = columns.map(() => "?").join(", ");
-  database.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${places})`).run(...Object.values(row));
-}
-
-const count = (table: string): unknown => database.prepare(`SELECT count(*) AS count FROM ${table}`).get()?.["count"];
+const insert = (table: string, row: Row): void => {
+  insertInto(database, table, row);
+};
 
 describe("the tables for projects and plans", () => {
   beforeEach(() => {
@@ -145,7 +122,7 @@ describe("the tables for projects and plans", () => {
 
     insert("plan", plan("two", { short_name: "shared" }));
 
-    expect(count("plan")).toBe(1);
+    expect(count(database, "plan")).toBe(1);
   });
 
   it("lets no two projects have the same repository path, while any number have none", () => {
@@ -156,7 +133,7 @@ describe("the tables for projects and plans", () => {
     expect(() => {
       insert("project", project("four", { repository_path: "/work/studio" }));
     }).toThrow("UNIQUE constraint failed: project.repository_path");
-    expect(count("project")).toBe(3);
+    expect(count(database, "project")).toBe(3);
   });
 
   it("takes every state that a plan can have, and no other", () => {
@@ -209,8 +186,8 @@ describe("the tables for projects and plans", () => {
 
     database.exec("DELETE FROM plan");
 
-    expect(count("project_plan")).toBe(0);
-    expect(count("project")).toBe(1);
+    expect(count(database, "project_plan")).toBe(0);
+    expect(count(database, "project")).toBe(1);
   });
 });
 

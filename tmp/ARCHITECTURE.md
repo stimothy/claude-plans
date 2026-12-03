@@ -51,7 +51,7 @@ erDiagram
 - An entry has its plan, number, type, summary, detail, maker (`user` or `claude`), and for a question, who must
   answer it. Plan and number are unique together (56, 75, 85). No entry names a project (87).
 - A link is of the kind `resolves`, `replaces`, `confirms`, or `overturns`. Both entries are in one plan, and the
-  target is older (57, 119).
+  target is older (57, 119). One entry links to another at most once (128).
 - Only a question can be resolved, by a decision or an assumption. Only an assumption can be confirmed or
   overturned, by a decision. An entry of any type can replace one of any type (79, 119).
 
@@ -63,7 +63,8 @@ erDiagram
   entry to an older one, such as when the newer one was added without it, or marks an assumption reviewed. It
   updates `updated_at` (101). How the mark is stored is left to the implementation.
 - Only a project with no plans, or a plan with no entries, can be deleted (68, 107).
-- Numbers are assigned and entries written in one transaction that holds the write lock (55).
+- Numbers are assigned and entries written in one transaction that holds the write lock (55). An entry of a
+  batch can link to an earlier line of it (129).
 
 ## API
 

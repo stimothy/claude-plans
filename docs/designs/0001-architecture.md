@@ -45,7 +45,7 @@ to start, find, and stop the server, with the path and method of each API. It al
 their APIs, which the server serves, and how the web page's HTML names the colors to show. The definitions of the
 data are Zod schemas, so a program can check what it receives and get its TypeScript type from the same place.
 
-`domain` also defines the entries of a plan's log, which nothing stores yet, and the links from a newer entry to
+`domain` also defines the entries of a plan's log, which no API serves yet, and the links from a newer entry to
 an older one: it `resolves` a question, `confirms` or `overturns` an assumption, or `replaces` any entry. One
 entry links to another at most once. Whether an entry still stands, and what ended it, is worked out from those
 links and never stored.
@@ -95,6 +95,15 @@ the millisecond. They have no defaults, because the backend makes all three. The
 among projects and among plans, and lets no two projects have the same repository path. Deleting a plan
 removes its links to projects, but a project that a plan covers cannot be deleted. That a plan covers at least one
 project is not something these tables can hold to, so the API does.
+
+The second migration makes the tables for entries and the links between them, and counts each plan's changes.
+The backend adds entries a batch at a time, in one transaction that holds the write lock, so a batch is saved
+whole or not at all and no two sessions take the same number. An entry of a batch can link to a saved entry or
+to an earlier one of the batch. Each entry that is added or linked to takes the plan's next change number, so
+that what changed since a known number can be asked for. Which links there may be is checked before they are
+saved, not by the tables.
+[Log entries are never deleted](../adrs/0004-log-entries-are-never-deleted.md), and a plan that has entries
+cannot be deleted.
 
 The schema version is the number of the last migration that ran. Before the first, a database holds only the table
 that tracks them, at version 0. Reading the version opens the database read-only and never
