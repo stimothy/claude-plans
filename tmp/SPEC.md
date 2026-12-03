@@ -53,8 +53,9 @@ Issues cite these identifiers, so an identifier is never reused.
 - **L2** The backend gives each entry its number in the plan, which is never reused (55, 85).
 - **L3** An entry has a one-line summary and optional detail, and records who made it: the user or Claude. A
   question also names who must answer it (56, 75, 93).
-- **L4** An entry can resolve questions, and replace entries of its plan of any type. Whether an entry still
-  stands, and what ended it, follows from these links (57, 58, 79).
+- **L4** An entry can resolve questions, and replace entries of its plan of any type. A decision can also
+  confirm or overturn assumptions. Whether an entry still stands, and what ended it, follows from these links
+  (57, 79, 119).
 - **L5** Entries are never deleted. Removing one means adding an entry that states its removal or a counter
   decision (67). An edit never changes wording. It only marks an entry replaced or reviewed (99, 101).
 - **L6** A question must be answered by the user or Claude. An assumption may stay an assumption, and can be
@@ -84,8 +85,8 @@ Issues cite these identifiers, so an identifier is never reused.
 - **W2** A plan's page shows first what needs attention: open questions, then standing assumptions that are not
   marked reviewed (7, 10, 101).
 - **W3** It also shows the whole log in order, so the user can see how the plan grew (7).
-- **W4** The log can be narrowed and searched, and each entry leads to the entries it is linked to (10, 57). How
-  an entry that no longer stands looks is open (53).
+- **W4** The log can be narrowed and searched, and each entry leads to the entries it is linked to (10, 57). An
+  entry that no longer stands says in words what ended it, and is not struck through (120).
 - **W5** The server pushes changes to an open page, which shows them without a reload (65).
 - **W6** Every view keeps the theme and color vision settings and meets WCAG AA. Color alone never carries a
   meaning.
@@ -110,7 +111,7 @@ Issues cite these identifiers, so an identifier is never reused.
   implementation choice. Add a table row with the time from `date -u`, the next number, and the type:
   `decision`, `assumption`, or `question` (2). A `decision` is what the user agreed, or what Claude decided
   because the user asked it to. Claude's other choices are assumptions (75).
-- The user confirms an assumption through a new decision that restates it and replaces it (58).
+- In the memlog, the user confirms an assumption through a new decision that restates it and replaces it.
 - A question's summary starts with "For the user:" or "For Claude:".
 - A new row cites the entry that it resolves or replaces. Never edit an earlier row, except to strike through
   the number and type of an entry that is replaced or answered (54). Until the pull request that adds this file
