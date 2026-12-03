@@ -1,5 +1,5 @@
 /**
- * The fields that projects and plans share.
+ * The fields that projects, plans, and the entries and links of a plan's log share.
  *
  * @packageDocumentation
  */

@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 
+import { idSchema, metadataShape } from "../planning/fields.ts";
 import type { Entry, EntryType } from "./entry.ts";
 
 /** Checks a link's kind. */
@@ -12,6 +13,19 @@ export const linkKindSchema = z.enum(["resolves", "replaces", "confirms", "overt
 
 /** What a newer entry does to an older one. */
 export type LinkKind = z.infer<typeof linkKindSchema>;
+
+/** Checks a link as it is stored. `linkProblem` says whether its two entries may be joined so. */
+export const linkSchema = z.object({
+  ...metadataShape,
+  kind: linkKindSchema,
+  /** The newer entry, which the link comes from. */
+  fromEntryId: idSchema,
+  /** The older entry, which the link goes to. */
+  toEntryId: idSchema,
+});
+
+/** A link from a newer entry to an older one. */
+export type Link = z.infer<typeof linkSchema>;
 
 type LinkedEntry = Pick<Entry, "planId" | "number" | "type">;
 

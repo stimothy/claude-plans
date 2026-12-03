@@ -47,6 +47,8 @@ describe("an entry", () => {
     ["too long a detail", { detail: "d".repeat(4001) }],
     ["half a character in its detail", { detail: "\ud800" }],
     ["someone to answer a decision", { answerBy: "user" }],
+    ["a missing answerBy", { type: "question", answerBy: undefined }],
+    ["an unknown person to answer", { type: "question", answerBy: "everyone" }],
     ["a review mark on a decision", { reviewed: true }],
   ])("may not have %s", (_, wrong) => {
     expect(entrySchema.safeParse({ ...decision, ...wrong }).success).toBe(false);

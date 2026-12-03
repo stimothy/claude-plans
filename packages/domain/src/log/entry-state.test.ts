@@ -70,4 +70,12 @@ describe("the state of an entry", () => {
   it("is not changed by a link from or to an entry that is not given", () => {
     expect(states(["assumption"], [2, "confirms", 1], [1, "replaces", 3])).toEqual(["standing"]);
   });
+
+  it("is worked out for the given entries only", () => {
+    const entries = [{ id: "only", type: "decision", number: 2 }] as const;
+
+    const worked = entryStates(entries, [{ fromEntryId: "only", kind: "replaces", toEntryId: "absent" }]);
+
+    expect([...worked.keys()]).toEqual(["only"]);
+  });
 });

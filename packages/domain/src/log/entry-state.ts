@@ -4,21 +4,15 @@
  * @packageDocumentation
  */
 import type { Entry } from "./entry.ts";
-import type { LinkKind } from "./link.ts";
+import type { Link, LinkKind } from "./link.ts";
 
 /** Whether an entry stands, and if not, how it ended. A question that stands is open. */
 export type EntryState = "open" | "standing" | "answered" | "confirmed" | "overturned" | "replaced";
 
 /** An entry's state, and the id of the entry that ended it, if one did. */
-export interface Standing {
+export interface EntryStatus {
   readonly state: EntryState;
   readonly endedBy: string | null;
-}
-
-interface Link {
-  readonly fromEntryId: string;
-  readonly kind: LinkKind;
-  readonly toEntryId: string;
 }
 
 const ended: Readonly<Record<LinkKind, EntryState>> = {
@@ -36,9 +30,9 @@ const ended: Readonly<Record<LinkKind, EntryState>> = {
  */
 export function entryStates(
   entries: readonly Pick<Entry, "id" | "number" | "type">[],
-  links: readonly Link[],
-): Map<string, Standing> {
-  const states = new Map<string, Standing>(
+  links: readonly Pick<Link, "fromEntryId" | "kind" | "toEntryId">[],
+): Map<string, EntryStatus> {
+  const states = new Map<string, EntryStatus>(
     entries.map(({ id, type }) => [id, { state: type === "question" ? "open" : "standing", endedBy: null }]),
   );
   const numbers = new Map(entries.map(({ id, number }) => [id, number]));
