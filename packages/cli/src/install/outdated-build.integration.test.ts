@@ -34,10 +34,10 @@ function commitVersion(version: string): void {
 const notRunning = (): object => ({ code: 1, errors: `No server is running on ${data()}.` });
 
 describe("an installed copy whose version is not the one on master", () => {
-  it.each(["start", "health"])("refuses to %s, and says to install", async (name) => {
+  it.each([["start"], ["health"], ["project", "list"]])("refuses %s %s, and says to install", async (...given) => {
     commitVersion("1.0.1");
 
-    const result = await run(installedCopy(), name);
+    const result = await run(installedCopy(), ...given.filter((word) => typeof word === "string"));
 
     expect(result.code).toBe(1);
     expect(result.errors).toContain("This copy of claude-plans is version 1.0.0, but master in");
