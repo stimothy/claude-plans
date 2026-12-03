@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 export * from "./health.ts";
+export * from "./log/digest-contract.ts";
 export * from "./log/entry.ts";
 export * from "./log/entry-contract.ts";
 export * from "./log/entry-state.ts";

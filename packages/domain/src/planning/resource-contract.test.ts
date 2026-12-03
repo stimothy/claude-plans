@@ -39,7 +39,19 @@ const resources = [
       { projectIds: [otherId] },
     ],
     wrongFields: [{ state: "active" }, { projectIds: [] }, { projectIds: ["memlog"] }, { projectIds: [id, id] }],
-    record: { ...metadata, ...names, state: "planning", projectIds: [id] },
+    record: {
+      ...metadata,
+      ...names,
+      state: "planning",
+      projectIds: [id],
+      counts: {
+        openForUser: 0,
+        openForClaude: 0,
+        unreviewedAssumptions: 0,
+        standingAssumptions: 0,
+        standingDecisions: 0,
+      },
+    },
   },
 ];
 

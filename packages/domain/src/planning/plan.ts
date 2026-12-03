@@ -13,6 +13,21 @@ export type PlanState = z.infer<typeof planStateSchema>;
 /** The state of a new plan. */
 export const initialPlanState: PlanState = "planning";
 
+const countSchema = z.int().nonnegative();
+
+/** Checks the counts of a plan's log: what needs attention, and how much of it holds. */
+export const planCountsSchema = z.object({
+  openForUser: countSchema,
+  openForClaude: countSchema,
+  /** Standing assumptions that are not marked reviewed. */
+  unreviewedAssumptions: countSchema,
+  standingAssumptions: countSchema,
+  standingDecisions: countSchema,
+});
+
+/** How many of a plan's questions are open, and how many of its assumptions and decisions stand. */
+export type PlanCounts = z.infer<typeof planCountsSchema>;
+
 // A plan always covers a project, and covers none twice.
 const projectIdsSchema = z
   .array(idSchema)
@@ -29,6 +44,8 @@ export const planSchema = z.object({
   state: planStateSchema,
   /** The projects that the plan covers. */
   projectIds: projectIdsSchema,
+  /** Worked out from the plan's log, and never stored. */
+  counts: planCountsSchema,
 });
 
 /** A plan, which covers one or more projects. */

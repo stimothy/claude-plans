@@ -147,3 +147,7 @@ An entry whose number and type are struck through was replaced or answered.
 | 2026-12-03 20:20 UTC | 139 | assumption | A list can be asked for at most 1,000 entries at a time. |
 | 2026-12-03 20:20 UTC | 140 | assumption | A list that is not of changes gives the change number only when it holds every match from the start. Reading the changes since 0 reads a long log in parts and ends with the number. |
 | 2026-12-03 20:35 UTC | 141 | assumption | A list of changes that is also narrowed holds the changed entries that match now, and does not say which stopped matching. A view is kept current from changes that are not narrowed. |
+| 2026-12-03 21:55 UTC | 142 | decision | Every plan is given with counts of the questions open for the user and for Claude, the standing assumptions not marked reviewed, all standing assumptions, and the standing decisions. |
+| 2026-12-03 21:55 UTC | 143 | decision | The digest gives the log's latest change number even when a part of it is cut. |
+| 2026-12-03 21:55 UTC | 144 | assumption | A plan's last change is the time that the plan or its log last changed. |
+| 2026-12-03 21:55 UTC | 145 | assumption | The digest is at its own path under the plan. One limit applies to each part, which starts with the oldest, and the rest of a cut part is read from the entry list. |

@@ -170,6 +170,13 @@ is given with its state and the entry that ended it. A refused batch says which 
 assumption that still stands. A mark that the entry already has changes nothing, and a mark is not taken back.
 Nothing changes an entry's wording or deletes an entry.
 
+Each plan is given with counts of its log: the questions open for the user and for Claude, the standing
+assumptions that are not marked reviewed, all standing assumptions, and the standing decisions. A plan's time of
+last change moves when it or its log changes. `/api/plans/{id}/digest` gives what a session needs to carry on: the
+counts, the open questions, the standing assumptions, and the log's latest change number. Each of the two parts
+holds at most 50 entries unless asked for more or fewer, up to 1,000, oldest first, and a part that was cut says
+what to ask the entry list for the rest.
+
 Each request opens the database for itself. A change is one transaction, and so is a read, so that it sees one
 moment.
 

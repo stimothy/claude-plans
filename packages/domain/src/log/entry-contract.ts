@@ -68,6 +68,9 @@ const numberSchema = z
   .regex(/^\d{1,15}$/, "Give a whole number.")
   .transform(Number);
 
+/** Checks how many entries a query asks for, which is 50 unless it says. */
+export const limitSchema = numberSchema.pipe(z.int().min(1).max(1000)).default(listed);
+
 // What narrows a list, and which part of it is wanted. Every filter that is given must match.
 const listQuerySchema = z
   .strictObject({
@@ -84,7 +87,7 @@ const listQuerySchema = z
     since: numberSchema.exactOptional(),
     /** Only the entries with numbers after this one, to continue a list that is not in the order of changes. */
     after: numberSchema.exactOptional(),
-    limit: numberSchema.pipe(z.int().min(1).max(1000)).default(listed),
+    limit: limitSchema,
   })
   .refine(({ since, after }) => since === undefined || after === undefined, "Give since or after, not both.");
 
