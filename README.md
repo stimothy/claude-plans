@@ -66,9 +66,12 @@ With the server running, the command keeps projects, which the web page does not
 | ------------------------------------------------ | --------------------------------------------------- |
 | `claude-plans project add <name> --title <text>` | Adds a project, and prints its name and id.         |
 | `claude-plans project list`                      | Lists projects. `--all` includes archived ones.     |
-| `claude-plans project show <id>`                 | Shows one project.                                  |
+| `claude-plans project show [<id>]`               | Shows one project, by default the current one.      |
 | `claude-plans project edit <id>`                 | Changes a project, or archives it with `--archive`. |
 | `claude-plans project delete <id>`               | Deletes a project that no plan covers.              |
+
+`--repository <path>`, on `add` or `edit`, saves the main checkout of the Git repository at that path. In that
+repository or any of its worktrees, `project show` then needs no id. `--project <id>` names another project.
 
 `claude-plans help project` lists every option, and each command also takes `--json`.
 

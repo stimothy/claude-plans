@@ -12,15 +12,17 @@ import { type Call, connectServer, type ServerApi } from "../api/server-api.ts";
 import { type Command, type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
 import { indented, jsonLine, printable } from "../output/printed.ts";
 import type { Terminal } from "../terminal.ts";
+import { currentProject, repositoryToSave } from "./current-project.ts";
 
 const help = `Usage:
   claude-plans project add <name> --title <text> [--description <text>] [--repository <path>]
   claude-plans project list [--all] [--limit <count>]
-  claude-plans project show <id>
+  claude-plans project show [<id> | --project <id>]
   claude-plans project edit <id> [--name <name>] [--title <text>] [--description <text>]
       [--repository <path> | --no-repository] [--archive | --unarchive]
   claude-plans project delete <id>
-Each also takes --json and --data-directory <path>.`;
+Each also takes --json and --data-directory <path>.
+Without an id, show takes the project of the current Git repository.`;
 
 const listed = 50;
 const { path, list, create, item } = projectsContract;
@@ -52,8 +54,7 @@ function command(options: Command["options"], takes: readonly string[], action: 
 }
 
 // The call about the one project whose id was typed.
-function aboutOne(method: string, typed: Typed): Call {
-  const [id = ""] = typed.positionals;
+function aboutOne(method: string, typed: Typed, id = typed.positionals[0] ?? ""): Call {
   if (!idSchema.safeParse(id).success) {
     throw new UsageMistake(`"${printable(id)}" is not an id. ${seeProjects(typed)}`);
   }
@@ -66,12 +67,18 @@ function repository(given: unknown): string | undefined {
     throw new UsageMistake("--repository needs a path.");
   }
   const path = text(given);
-  return path === undefined ? undefined : resolve(path);
+  return path === undefined ? undefined : repositoryToSave(resolve(path));
 }
 
-// What a write prints: the name beside the id, and nothing that the caller sent besides.
-function written({ id, shortName }: Project, json: unknown): string[] {
-  return json === true ? [jsonLine({ id, shortName })] : [`${shortName} ${id}`];
+// What a write prints: the name beside the id, and nothing that the caller sent besides. The repository's path is
+// added when one was given, because what is saved may not be what was typed.
+function written({ id, shortName, repositoryPath }: Project, { json, repository: given }: Typed["values"]): string[] {
+  const saved = given === undefined || repositoryPath === null ? {} : { repositoryPath };
+  if (json === true) {
+    return [jsonLine({ id, shortName, ...saved })];
+  }
+  const more = Object.values(saved).map((path) => `repository: ${printable(path)}`);
+  return [`${shortName} ${id}`, ...more];
 }
 
 // Only what was typed is sent.
@@ -97,7 +104,7 @@ const add = command(fieldOptions, ["<name>"], (typed) => {
   }
   const body = { shortName: positionals[0], ...fields(values) };
   const call = { method: create.method, path, body, next: { 409: seeProjects(typed) } };
-  return async (api) => written(await api.send(call, create.response), values["json"]);
+  return async (api) => written(await api.send(call, create.response), values);
 });
 
 // Returns which of two options that undo each other was given, if either.
@@ -138,7 +145,7 @@ const edit = command(
   (typed) => {
     const about = aboutOne(item.update.method, typed);
     const call = { ...about, body: changes(typed.values), next: { ...about.next, 409: seeProjects(typed) } };
-    return async (api) => written(await api.send(call, item.update.response), typed.values["json"]);
+    return async (api) => written(await api.send(call, item.update.response), typed.values);
   },
 );
 
@@ -186,10 +193,25 @@ function whole({ shortName, id, title, archived, repositoryPath, description }: 
   ];
 }
 
-const show = command({}, ["<id>"], (typed) => {
-  const call = aboutOne(item.read.method, typed);
+// Which project to show: the one whose id was typed, or else the one of the repository that this runs in.
+function wanted(typed: Typed): (api: ServerApi) => Promise<Project> {
+  const [positional] = typed.positionals;
+  const option = text(typed.values["project"]);
+  if (positional !== undefined && option !== undefined) {
+    throw new UsageMistake("Give <id> or --project, not both.");
+  }
+  const id = positional ?? option;
+  if (id === undefined) {
+    return (api) => currentProject(api, seeProjects(typed));
+  }
+  const call = aboutOne(item.read.method, typed, id);
+  return (api) => api.send(call, item.read.response);
+}
+
+const show = command({ project: { type: "string" } }, ["[<id>]"], (typed) => {
+  const find = wanted(typed);
   return async (api) => {
-    const project = await api.send(call, item.read.response);
+    const project = await find(api);
     return typed.values["json"] === true ? [jsonLine(project)] : whole(project);
   };
 });
@@ -200,7 +222,7 @@ const remove = command({}, ["<id>"], (typed) => {
     // Read first, to say which project this was.
     const project = await api.send(read, item.read.response);
     await api.send({ ...read, method: item.delete.method }, z.undefined());
-    return written(project, typed.values["json"]);
+    return written(project, typed.values);
   };
 });
 

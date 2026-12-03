@@ -243,6 +243,12 @@ characters, and each line of a description is indented, so that nothing stored c
 in what was typed prints the problem and where the help is, and exits with 2. Tests limit the characters that the
 commands print.
 
+`project show` without an id takes the project of the repository that it runs in. The command asks Git for the
+main checkout, which every worktree of a repository shares, and compares it with the saved paths as the disk
+spells them now. `--project` names a project instead, and works outside Git. A repository path given to `add` or
+`edit` is saved as the main checkout of the repository that holds it, and printed, since only that can match. A
+directory in which Git finds no main checkout is saved as given.
+
 ## Install
 
 `install` saves a copy of the application in a data directory, so that the copy in use does not change when the
