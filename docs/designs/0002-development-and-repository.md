@@ -142,7 +142,9 @@ The CI workflow, in `.github/workflows/ci.yml`, has six kinds of job:
   fix, only high ones and worse fail. Any known Python finding fails, because the audit gives no severity.
 
 The CI jobs that install dependencies share one setup action, which caches the npm and Python downloads. A new
-push to a pull request cancels the CI run that it replaces, to save time on the runners.
+push to a pull request cancels the CI run that it replaces, to save time on the runners. On Windows, the tests
+keep their temporary files on the drive of the runner's own temporary folder, because the tests that install the
+studio there run npm many times faster on it than on the drive of the system's temporary folder.
 
 Besides general-purpose formatters and linters, the lint step runs the repository's own rules.
 `scripts/standards` limits the size of files and directories, rejects unclear names, and finds comments that
