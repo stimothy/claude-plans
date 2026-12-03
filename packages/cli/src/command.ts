@@ -11,7 +11,7 @@ import type { Terminal } from "./terminal.ts";
 /** What was typed for a command: its options by name, and its arguments in order. */
 export interface Typed {
   readonly values: Readonly<Record<string, unknown>>;
-  readonly given: readonly string[];
+  readonly positionals: readonly string[];
 }
 
 /** One command. */

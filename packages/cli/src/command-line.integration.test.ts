@@ -56,7 +56,7 @@ describe("the command line", () => {
   it.each([
     [["stop", "--port", "4311"], "Unknown option '--port'"],
     [["health", "--detached"], "Unknown option '--detached'"],
-    [["health", "extra"], "Unexpected argument 'extra'"],
+    [["health", "extra"], 'Unexpected argument "extra".'],
     [["start", "--port"], "--port <value>' argument missing"],
   ])("refuses %j even with a data directory", async (given, problem) => {
     const [name = "", ...rest] = given;

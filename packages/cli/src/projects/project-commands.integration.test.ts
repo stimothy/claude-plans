@@ -161,6 +161,21 @@ describe("one project", () => {
   });
 });
 
+describe("a stored description as JSON", () => {
+  // JSON alone leaves these as they are: a delete, an 8-bit control, and a line separator.
+  const hostile = "a\u007Fb\u009Bc\u2028d";
+
+  it.each(["show", "list"])("is escaped by %s, which keeps its value", async (name) => {
+    const id = await added("studio", "--description", hostile);
+
+    const [line = ""] = await lines(name, ...(name === "show" ? [id] : []), "--json");
+
+    expect(line).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}]/u);
+    const read = JSON.parse(line) as { description?: string; projects?: { description: string }[] };
+    expect(read.description ?? read.projects?.[0]?.description).toBe(hostile);
+  });
+});
+
 describe("a project command that cannot be done", () => {
   it("says what the server refuses, and what to do next", async () => {
     const result = await project("show", missing);
@@ -168,7 +183,9 @@ describe("a project command that cannot be done", () => {
     expect(result).toEqual({
       code: 1,
       output: "",
-      errors: "No project has this id. See the ids with: claude-plans project list --all",
+      errors:
+        "No project has this id. See the projects with: " +
+        `claude-plans project list --all --data-directory "${dataDirectory}"`,
     });
   });
 
@@ -205,7 +222,26 @@ describe("a project command that cannot be done", () => {
     expect(result.code).toBe(2);
     expect(result.errors).toContain(problem);
     expect(result.errors).toContain("See claude-plans help project");
-    expect(result.errors.length).toBeLessThan(250);
+    expect(result.errors.length).toBeLessThan(150 + dataDirectory.length);
+  });
+
+  it("says that a name is taken, and how to see the others", async () => {
+    await added("studio");
+
+    const result = await project("add", "studio", "--title", "A");
+
+    expect(result.code).toBe(1);
+    expect(result.errors).toBe(
+      "Another project has this short name. See the projects with: " +
+        `claude-plans project list --all --data-directory "${dataDirectory}"`,
+    );
+  });
+
+  it("is told apart from a stopped server when it was typed wrongly", async () => {
+    const result = await runRecorded(copy, ["project", "list", "--limit", "0", "--data-directory", root]);
+
+    expect(result.code).toBe(2);
+    expect(result.errors).toContain("--limit takes a number from 1.");
   });
 
   it("says which field the server does not take", async () => {
@@ -238,6 +274,7 @@ describe("the length of what is printed", () => {
 
       expect(result.code).toBe(0);
       expect(result.output.length, given.join(" ")).toBeLessThanOrEqual(700);
+      expect(result.output.includes("claude-plans project add <name>")).toBe(given.includes("project"));
     }
   });
 });

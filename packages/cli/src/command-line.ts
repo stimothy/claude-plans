@@ -73,6 +73,8 @@ interface Invocation {
   readonly name: string;
   readonly command: Command;
   readonly given: readonly string[];
+  /** The first word of a command that shares it with others. */
+  readonly group?: string;
 }
 
 // The arguments must be the ones that the command names, no fewer and no more.
@@ -89,11 +91,11 @@ function requireArguments({ takes = [] }: Command, given: readonly string[]): vo
 
 function readTyped({ command, given }: Invocation, surroundings: Surroundings) {
   const options: ParseArgsOptionsConfig = { ...command.options, "data-directory": { type: "string" } };
-  const allowPositionals = (command.takes?.length ?? 0) > 0;
-  const { values, positionals } = parseArgs({ args: [...given], options, allowPositionals });
+  // Every argument is let through here, so that one check refuses the extra ones of every command.
+  const { values, positionals } = parseArgs({ args: [...given], options, allowPositionals: true });
   requireArguments(command, positionals);
   const target = { typed: text(values["data-directory"]), studio: values["studio"] === true };
-  return { dataDirectory: targetDirectory(surroundings, target), typed: { values, given: positionals } };
+  return { dataDirectory: targetDirectory(surroundings, target), typed: { values, positionals } };
 }
 
 // Only a plain install's copy is meant to keep up with master. Any other copy was made to try particular code.
@@ -112,9 +114,7 @@ function explain(terminal: Terminal, problem: string, group?: string): number {
 }
 
 async function runCommand(invocation: Invocation, terminal: Terminal, surroundings: Surroundings): Promise<number> {
-  const { name, command } = invocation;
-  const [first = ""] = name.split(" ");
-  const group = groups.has(first) ? first : undefined;
+  const { name, command, group } = invocation;
   let read;
   try {
     read = readTyped(invocation, surroundings);
@@ -153,7 +153,8 @@ async function runGrouped(
   if (command === undefined) {
     return explain(terminal, `Unknown command "${printable(`${String(first)} ${second}`)}".`, first);
   }
-  return runCommand({ name: `${String(first)} ${second}`, command, given: rest }, terminal, surroundings);
+  const invocation = { name: `${String(first)} ${second}`, command, given: rest, group: String(first) };
+  return runCommand(invocation, terminal, surroundings);
 }
 
 /** Runs what was typed after "claude-plans", and returns the exit code: 2 if it could not be understood. */

@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { idSchema, type Project, projectsContract } from "@claude-plans/domain";
 import { z } from "zod";
 
-import { connectServer, type ServerApi } from "../api/server-api.ts";
+import { type Call, connectServer, type ServerApi } from "../api/server-api.ts";
 import { type Command, type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
 import { indented, jsonLine, printable } from "../output/printed.ts";
 import type { Terminal } from "../terminal.ts";
@@ -23,8 +23,14 @@ const help = `Usage:
 Each also takes --json and --data-directory <path>.`;
 
 const listed = 50;
-const next = { 404: "See the ids with: claude-plans project list --all" };
 const { path, list, create, item } = projectsContract;
+
+// How to see the projects of the same data directory, to follow a refusal.
+function seeProjects({ values }: Typed): string {
+  const directory = text(values["data-directory"]);
+  const option = directory === undefined ? "" : ` --data-directory "${directory}"`;
+  return `See the projects with: claude-plans project list --all${option}`;
+}
 
 /** What one of these commands does with the server, given what was typed. It returns the lines to print. */
 type Action = (typed: Typed) => (api: ServerApi) => Promise<string[]>;
@@ -45,11 +51,13 @@ function command(options: Command["options"], takes: readonly string[], action: 
   };
 }
 
-function itemPath(given = ""): string {
-  if (!idSchema.safeParse(given).success) {
-    throw new UsageMistake(`"${printable(given)}" is not an id. ${next[404]}`);
+// The call about the one project whose id was typed.
+function aboutOne(method: string, typed: Typed): Call {
+  const [id = ""] = typed.positionals;
+  if (!idSchema.safeParse(id).success) {
+    throw new UsageMistake(`"${printable(id)}" is not an id. ${seeProjects(typed)}`);
   }
-  return item.pathFor(given);
+  return { method, path: item.pathFor(id), next: { 404: seeProjects(typed) } };
 }
 
 // A relative path means one from where the command runs, which the server does not know.
@@ -82,12 +90,14 @@ const fieldOptions = {
   repository: { type: "string" },
 } as const;
 
-const add = command(fieldOptions, ["<name>"], ({ values, given }) => {
+const add = command(fieldOptions, ["<name>"], (typed) => {
+  const { values, positionals } = typed;
   if (values["title"] === undefined) {
     throw new UsageMistake("Give --title.");
   }
-  const body = { shortName: given[0], ...fields(values) };
-  return async (api) => written(await api.send({ method: create.method, path, body }, create.response), values["json"]);
+  const body = { shortName: positionals[0], ...fields(values) };
+  const call = { method: create.method, path, body, next: { 409: seeProjects(typed) } };
+  return async (api) => written(await api.send(call, create.response), values["json"]);
 });
 
 // Returns which of two options that undo each other was given, if either.
@@ -125,9 +135,10 @@ const edit = command(
     unarchive: { type: "boolean" },
   },
   ["<id>"],
-  ({ values, given }) => {
-    const call = { method: item.update.method, path: itemPath(given[0]), body: changes(values), next };
-    return async (api) => written(await api.send(call, item.update.response), values["json"]);
+  (typed) => {
+    const about = aboutOne(item.update.method, typed);
+    const call = { ...about, body: changes(typed.values), next: { ...about.next, 409: seeProjects(typed) } };
+    return async (api) => written(await api.send(call, item.update.response), typed.values["json"]);
   },
 );
 
@@ -175,21 +186,21 @@ function whole({ shortName, id, title, archived, repositoryPath, description }: 
   ];
 }
 
-const show = command({}, ["<id>"], ({ values, given }) => {
-  const call = { method: item.read.method, path: itemPath(given[0]), next };
+const show = command({}, ["<id>"], (typed) => {
+  const call = aboutOne(item.read.method, typed);
   return async (api) => {
     const project = await api.send(call, item.read.response);
-    return values["json"] === true ? [jsonLine(project)] : whole(project);
+    return typed.values["json"] === true ? [jsonLine(project)] : whole(project);
   };
 });
 
-const remove = command({}, ["<id>"], ({ values, given }) => {
-  const at = itemPath(given[0]);
+const remove = command({}, ["<id>"], (typed) => {
+  const read = aboutOne(item.read.method, typed);
   return async (api) => {
     // Read first, to say which project this was.
-    const project = await api.send({ method: item.read.method, path: at, next }, item.read.response);
-    await api.send({ method: item.delete.method, path: at, next }, z.undefined());
-    return written(project, values["json"]);
+    const project = await api.send(read, item.read.response);
+    await api.send({ ...read, method: item.delete.method }, z.undefined());
+    return written(project, typed.values["json"]);
   };
 });
 
