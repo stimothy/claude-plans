@@ -40,7 +40,11 @@ describe("the state of an entry", () => {
     const types: EntryType[] = ["question", "decision", "question"];
 
     expect(states(types, [2, "resolves", 1], [3, "replaces", 1])[0]).toBe("answered by 2");
-    expect(states(types, [2, "replaces", 1], [3, "resolves", 1])).toEqual(["answered by 3", "standing", "open"]);
+    expect(states(["question", "question", "decision"], [2, "replaces", 1], [3, "resolves", 1])).toEqual([
+      "answered by 3",
+      "open",
+      "standing",
+    ]);
   });
 
   it("names the newest entry that ended it, in whatever order the links are given", () => {
@@ -69,6 +73,15 @@ describe("the state of an entry", () => {
 
   it("is not changed by a link from or to an entry that is not given", () => {
     expect(states(["assumption"], [2, "confirms", 1], [1, "replaces", 3])).toEqual(["standing"]);
+  });
+
+  it.each([
+    ["confirms", "overturns"],
+    ["overturns", "confirms"],
+    ["replaces", "confirms"],
+    ["confirms", "confirms"],
+  ] as const)("is not worked out when one entry both %s and %s another", (first, second) => {
+    expect(() => states(["assumption", "decision"], [2, first, 1], [2, second, 1])).toThrow(/at most once/);
   });
 
   it("is worked out for the given entries only", () => {

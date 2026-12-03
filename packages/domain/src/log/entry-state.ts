@@ -26,7 +26,8 @@ const ended: Readonly<Record<LinkKind, EntryState>> = {
  * Works out the state of each entry from the links, which must be ones that `linkProblem` allows. The newest entry
  * that links to an entry says how it ended, except that a question that anything resolved stays answered. A link
  * keeps counting after the entry that it comes from has ended. A link from or to an entry that is not given counts
- * for nothing.
+ * for nothing. One entry links to another at most once, so that the order of the links cannot change a state; links
+ * that break this are refused with an error.
  */
 export function entryStates(
   entries: readonly Pick<Entry, "id" | "number" | "type">[],
@@ -39,6 +40,10 @@ export function entryStates(
   const oldestFirst = links
     .filter(({ fromEntryId }) => numbers.has(fromEntryId))
     .toSorted((first, second) => (numbers.get(first.fromEntryId) ?? 0) - (numbers.get(second.fromEntryId) ?? 0));
+  const joined = new Set(oldestFirst.map(({ fromEntryId, toEntryId }) => `${fromEntryId} ${toEntryId}`));
+  if (joined.size < oldestFirst.length) {
+    throw new Error("One entry links to another at most once.");
+  }
   for (const { fromEntryId, kind, toEntryId } of oldestFirst) {
     const before = states.get(toEntryId);
     if (before !== undefined && (before.state !== "answered" || kind === "resolves")) {
