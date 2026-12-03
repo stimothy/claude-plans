@@ -3,17 +3,23 @@
  *
  * @packageDocumentation
  */
+import { z } from "zod";
+
+import { idSchema } from "../planning/fields.ts";
 import type { Entry } from "./entry.ts";
 import type { Link, LinkKind } from "./link.ts";
 
+/** Checks an entry's state. */
+export const entryStateSchema = z.enum(["open", "standing", "answered", "confirmed", "overturned", "replaced"]);
+
 /** Whether an entry stands, and if not, how it ended. A question that stands is open. */
-export type EntryState = "open" | "standing" | "answered" | "confirmed" | "overturned" | "replaced";
+export type EntryState = z.infer<typeof entryStateSchema>;
+
+/** Checks an entry's state, and the id of the entry that ended it, if one did. */
+export const entryStatusSchema = z.object({ state: entryStateSchema, endedBy: idSchema.nullable() });
 
 /** An entry's state, and the id of the entry that ended it, if one did. */
-export interface EntryStatus {
-  readonly state: EntryState;
-  readonly endedBy: string | null;
-}
+export type EntryStatus = z.infer<typeof entryStatusSchema>;
 
 const ended: Readonly<Record<LinkKind, EntryState>> = {
   resolves: "answered",

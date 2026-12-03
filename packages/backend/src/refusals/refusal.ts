@@ -43,8 +43,7 @@ function problem({ code, path, message }: z.core.$ZodIssue, whole: string): stri
 // A long list can be wrong in as many places as it is long.
 const told = 5;
 
-/** Words what a schema found wrong, quoting nothing that was sent. `whole` names what has no path. */
-export function problems(issues: readonly z.core.$ZodIssue[], whole: string): string {
+function problems(issues: readonly z.core.$ZodIssue[], whole: string): string {
   const more = issues.length - told;
   const first = issues.slice(0, told).map((issue) => problem(issue, whole));
   return [...first, ...(more > 0 ? [`and ${String(more)} more.`] : [])].join("; ");
@@ -61,6 +60,15 @@ function parse<Schema extends z.ZodType>(schema: Schema, value: unknown, whole: 
 /** Returns a request body as its schema gives it, or refuses the request, saying what is wrong. */
 export function parseBody<Schema extends z.ZodType>(schema: Schema, body: unknown): z.output<Schema> {
   return parse(schema, body, "The request body");
+}
+
+/** Returns one line of a batch as its schema gives it, or refuses the batch, saying which line and what is wrong. */
+export function parseLine<Schema extends z.ZodType>(schema: Schema, value: unknown, line: number): z.output<Schema> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new Refusal(400, `Line ${String(line)}: ${problems(parsed.error.issues, "The entry")}`);
+  }
+  return parsed.data;
 }
 
 /** Returns what a request's path asks for as its schema gives it, or refuses the request, saying what is wrong. */

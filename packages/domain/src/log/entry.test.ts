@@ -46,6 +46,7 @@ describe("an entry", () => {
     ["too long a summary", { summary: "s".repeat(301) }],
     ["too long a detail", { detail: "d".repeat(4001) }],
     ["half a character in its detail", { detail: "\ud800" }],
+    ["a NUL in its detail", { detail: "before\u0000after" }],
     ["someone to answer a decision", { answerBy: "user" }],
     ["a missing answerBy", { type: "question", answerBy: undefined }],
     ["an unknown person to answer", { type: "question", answerBy: "everyone" }],

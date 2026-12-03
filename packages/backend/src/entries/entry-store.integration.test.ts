@@ -1,11 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 
+import type { NewEntry, NewLink } from "@claude-plans/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { queryRows, useTestDirectory } from "../database/test-database.ts";
 import { changeRecords } from "../records/records.ts";
 import { Refusal } from "../refusals/refusal.ts";
-import { addEntries, type NewEntry, type NewLink } from "./entry-store.ts";
+import { addEntries } from "./entry-store.ts";
 import { usePlans } from "./test-plans.ts";
 
 const directory = useTestDirectory();

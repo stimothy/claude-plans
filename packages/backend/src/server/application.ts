@@ -10,6 +10,7 @@ import type { Logger } from "@claude-plans/logging";
 import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 
 import { serveColorSettings } from "../color-settings/color-settings-api.ts";
+import { serveEntries } from "../entries/entry-api.ts";
 import { healthReport } from "../health/health-report.ts";
 import { servePage } from "../page/serve-page.ts";
 import { servePlans } from "../plans/plan-api.ts";
@@ -85,6 +86,7 @@ export function createApplication(options: ApplicationOptions): FastifyInstance 
   serveColorSettings(application, dataDirectory);
   serveProjects(application, dataDirectory);
   servePlans(application, dataDirectory);
+  serveEntries(application, dataDirectory);
   application.get(healthContract.path, () => healthReport(dataDirectory, version, log.error));
   application.get(serverContract.path, () => ({ dataDirectory }));
   application.post(shutdownContract.path, async (request, reply) => {

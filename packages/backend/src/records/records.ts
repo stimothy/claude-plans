@@ -33,9 +33,13 @@ function useRecords<Result>(dataDirectory: string, readOnly: boolean, use: (data
   return used.result;
 }
 
-/** Reads from the database in a data directory, which must have one. */
+/** Reads from the database in a data directory, which must have one, as it is at one moment. */
 export function readRecords<Result>(dataDirectory: string, read: (database: DatabaseSync) => Result): Result {
-  return useRecords(dataDirectory, true, read);
+  return useRecords(dataDirectory, true, (database) => {
+    // Several queries then see the same changes. Closing the database ends the transaction.
+    database.exec("BEGIN");
+    return read(database);
+  });
 }
 
 /** Changes the database in a data directory, which must have one, in one transaction. */
