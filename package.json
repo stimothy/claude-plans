@@ -1,6 +1,6 @@
 {
   "name": "claude-plans",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "description": "A planning studio for plans made with Claude.",
   "license": "MIT",

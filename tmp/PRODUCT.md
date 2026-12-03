@@ -27,13 +27,13 @@ The plan moves through planning, implementing, and done, and can be archived (74
 | ---------- | ------------------------------------ | ---------------------------------------------------------------- |
 | Decision   | Something settled                    | It holds until another entry replaces it                         |
 | Assumption | What was chosen in order to go on    | It may stay one, reviewed or not, until another entry ends it    |
-| Question   | Something that still needs answering | It is open until it is resolved (119) or replaced (105)          |
+| Question   | Something that still needs answering | It is open until it is resolved (119) or replaced (123)          |
 
 - Every entry records who made it, the user or Claude. A decision that the user asks Claude to make is Claude's
   (75). A question also says who must answer it.
 - Any entry can replace any other (79). An entry that no longer stands stays in the log and links to the entry
   that ended it (57).
-- A question replaced without an answer leaves the open lists, and its replacement takes its place (105).
+- A question replaced without an answer leaves the open lists, and its replacement takes its place (123).
 - Nothing is deleted. To remove something, an entry states the removal or a counter decision, and replaces the
   old one (67).
 - An assumption that the user leaves as it is can be marked reviewed. It still stands (59, 101).

@@ -52,14 +52,14 @@ Issues cite these identifiers, so an identifier is never reused.
 - **L1** An entry is a decision, an assumption, or a question (6).
 - **L2** The backend gives each entry its number in the plan, which is never reused (55, 85).
 - **L3** An entry has a one-line summary and optional detail, and records who made it: the user or Claude. A
-  question also names who must answer it (56, 75, 93).
+  question also names who must answer it (56, 75, 122).
 - **L4** An entry can resolve questions, and replace entries of its plan of any type. A decision can also
   confirm or overturn assumptions. Whether an entry still stands, and what ended it, follows from these links
   (57, 79, 119).
 - **L5** Entries are never deleted. Removing one means adding an entry that states its removal or a counter
   decision (67). An edit never changes wording. It only marks an entry replaced or reviewed (99, 101).
 - **L6** A question must be answered by the user or Claude. An assumption may stay an assumption, and can be
-  marked reviewed so that it stops asking for attention (59, 101). A replaced question is no longer open (105).
+  marked reviewed so that it stops asking for attention (59, 101). A replaced question is no longer open (123).
 - **L7** An answered question stays answered. A new open question can override the answer, and the chain of links
   leads to the current state (78).
 

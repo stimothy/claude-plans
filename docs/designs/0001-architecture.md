@@ -45,6 +45,10 @@ to start, find, and stop the server, with the path and method of each API. It al
 their APIs, which the server serves, and how the web page's HTML names the colors to show. The definitions of the
 data are Zod schemas, so a program can check what it receives and get its TypeScript type from the same place.
 
+`domain` also defines the entries of a plan's log, which nothing stores yet, and the links from a newer entry to
+an older one: it `resolves` a question, `confirms` or `overturns` an assumption, or `replaces` any entry. Whether
+an entry still stands, and what ended it, is worked out from those links and never stored.
+
 `frontend` is the web page, written in React and built with Vite. It says hello and lets the user choose
 its colors. Styles are CSS Modules, with the colors in shared CSS variables, and no component library. It runs
 in a browser, so `domain` must not depend on Node.js. One type check covers the source of
