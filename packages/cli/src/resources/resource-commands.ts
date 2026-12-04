@@ -61,7 +61,10 @@ export function aboutOne(item: ResourcePaths, method: string, see: string, id: s
 
 /** The command that deletes a record, and prints which it was. */
 export function removeCommand<Schema extends z.ZodType>(
-  item: ResourcePaths & { readonly read: { readonly method: string; readonly response: Schema } },
+  item: ResourcePaths & {
+    readonly read: { readonly method: string; readonly response: Schema };
+    readonly delete: { readonly method: string };
+  },
   see: (typed: Typed) => string,
   written: (record: z.output<Schema>, typed: Typed) => string[],
 ): Command {
@@ -70,7 +73,7 @@ export function removeCommand<Schema extends z.ZodType>(
     return async (api) => {
       // Read first, to say which record this was.
       const record = await api.send(read, item.read.response);
-      await api.send({ ...read, method: "DELETE" }, z.undefined());
+      await api.send({ ...read, method: item.delete.method }, z.undefined());
       return written(record, typed);
     };
   });

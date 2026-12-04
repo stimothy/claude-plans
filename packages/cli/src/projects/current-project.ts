@@ -31,6 +31,7 @@ function said(error: unknown): string {
 
 // What Git says where there is no checkout to find, as opposed to being unable to tell.
 const noCheckout = /not a git repository \(or any|must be run in a work tree/;
+const outsideCheckout = (error: unknown): boolean => noCheckout.test(error instanceof Error ? error.message : "");
 
 /** There is no project to find where the command runs, which is not the same as being unable to tell. */
 export class NoProject extends Refusal {}
@@ -47,7 +48,7 @@ export function repositoryToSave(directory: string): string {
   try {
     return mainCheckout(directory) ?? directory;
   } catch (error) {
-    if (noCheckout.test(error instanceof Error ? error.message : "")) {
+    if (outsideCheckout(error)) {
       return directory;
     }
     throw new Refusal(`Git cannot say where the main checkout is. Nothing was changed.\n${said(error)}`);
@@ -60,8 +61,7 @@ function checkoutHere(give: string): string {
   try {
     found = mainCheckout(process.cwd());
   } catch (error) {
-    const outside = noCheckout.test(error instanceof Error ? error.message : "");
-    throw new (outside ? NoProject : Refusal)(`${refused}\n${said(error)}`);
+    throw new (outsideCheckout(error) ? NoProject : Refusal)(`${refused}\n${said(error)}`);
   }
   if (found === undefined) {
     throw new NoProject(`${refused}\nThis repository has no main checkout.`);

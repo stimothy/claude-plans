@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { plansContract } from "@claude-plans/domain";
@@ -10,11 +10,14 @@ import { expectWithinLimits, from, itKeepsHelpShort, useStudio } from "../resour
 const missing = "00000000-0000-4000-8000-000000000000";
 
 // One real server serves the whole file, and each test starts with no plans or projects.
-const { root, dataDirectory, run, ask, printed, add, itRefusesMistakes } = useStudio();
+const { root, dataDirectory, run, ask, printed, add, addPlan, itRefusesMistakes } = useStudio();
 const checkout = join(root, "checkout");
 const inside = join(checkout, "src");
 const plain = join(root, "plain");
 const broken = join(root, "broken");
+// A worktree of a bare repository that is not kept as .git, which has no main checkout.
+const bare = join(root, "bare.git");
+const bareWorktree = join(root, "bare-worktree");
 
 beforeAll(() => {
   mkdirSync(inside, { recursive: true });
@@ -22,18 +25,13 @@ beforeAll(() => {
   mkdirSync(broken);
   writeFileSync(join(broken, ".git"), `gitdir: ${join(root, "nowhere")}\n`);
   runGit(checkout, ["init"]);
+  runGit(root, ["init", "--bare", bare]);
+  runGit(bare, ["worktree", "add", "--orphan", "-b", "work", bareWorktree]);
 });
 
 const lines = (...given: string[]) => printed("plan", ...given);
 
-const project = async (name: string, ...more: string[]) => (await add(name, ...more)).id;
-
-// Adds a plan that covers the given projects, and returns its id.
-async function planFor(name: string, ...projectIds: string[]): Promise<string> {
-  const covered = projectIds.flatMap((id) => ["--project", id]);
-  const [line = ""] = await lines("add", name, "--title", `The ${name} plan`, ...covered);
-  return line.split(" ")[1] ?? "";
-}
+const projectId = async (name: string, ...more: string[]) => (await add(name, ...more)).id;
 
 // The names of the plans on the lines of a list, and any other line as it is.
 const names = async (...given: string[]) =>
@@ -50,9 +48,9 @@ async function refused(...given: string[]): Promise<string> {
 
 describe("plan add", () => {
   it("covers the projects that are named, and prints the name and id only", async () => {
-    const studio = await project("studio", "--repository", checkout);
-    const first = await project("first");
-    const second = await project("second");
+    const studio = await projectId("studio", "--repository", checkout);
+    const first = await projectId("first");
+    const second = await projectId("second");
     from(checkout);
 
     const written = await lines("add", "memlog", "--title", "Memlog", "--project", first, "--project", second);
@@ -64,7 +62,7 @@ describe("plan add", () => {
   });
 
   it("covers the project of the repository that it runs in, and says which", async () => {
-    const studio = await project("studio", "--repository", checkout);
+    const studio = await projectId("studio", "--repository", checkout);
     from(inside);
 
     const written = await lines("add", "memlog", "--title", "Memlog");
@@ -75,7 +73,7 @@ describe("plan add", () => {
   });
 
   it("says as JSON which project it found", async () => {
-    const studio = await project("studio", "--repository", checkout);
+    const studio = await projectId("studio", "--repository", checkout);
     from(checkout);
 
     const [line = ""] = await lines("add", "memlog", "--title", "Memlog", "--json");
@@ -88,7 +86,7 @@ describe("plan add", () => {
     ["in a repository that no project has", checkout, /^No project has the repository .+\. Give --project <id>\./],
     ["where Git cannot say", broken, /^Cannot find the repository of this directory\. Give --project <id>\.\n/],
   ])("adds nothing %s without --project", async (_, directory, problem) => {
-    await project("other");
+    await projectId("other");
     from(directory);
 
     expect(await refused("add", "memlog", "--title", "Memlog")).toMatch(problem);
@@ -98,8 +96,8 @@ describe("plan add", () => {
 
 describe("plan edit", () => {
   it("changes only what is given", async () => {
-    const studio = await project("studio");
-    const id = await planFor("memlog", studio);
+    const studio = await projectId("studio");
+    const id = await addPlan("memlog", studio);
 
     expect(await lines("edit", id, "--state", "implementing")).toEqual([`memlog ${id}`]);
     expect(await stored(id)).toMatchObject({ title: "The memlog plan", state: "implementing", projectIds: [studio] });
@@ -108,8 +106,8 @@ describe("plan edit", () => {
   });
 
   it("replaces all of the projects with those that are named", async () => {
-    const [first, second, third] = [await project("first"), await project("second"), await project("third")];
-    const id = await planFor("memlog", first);
+    const [first, second, third] = [await projectId("first"), await projectId("second"), await projectId("third")];
+    const id = await addPlan("memlog", first);
 
     await lines("edit", id, "--project", second, "--project", third);
 
@@ -117,7 +115,7 @@ describe("plan edit", () => {
   });
 
   it("archives a plan with its state", async () => {
-    const id = await planFor("memlog", await project("studio"));
+    const id = await addPlan("memlog", await projectId("studio"));
 
     await lines("edit", id, "--state", "archived");
 
@@ -127,7 +125,7 @@ describe("plan edit", () => {
 
 describe("plan delete", () => {
   it("deletes a plan with an empty log, and prints which it was", async () => {
-    const id = await planFor("memlog", await project("studio"));
+    const id = await addPlan("memlog", await projectId("studio"));
 
     expect(await lines("delete", id)).toEqual([`memlog ${id}`]);
     expect(await names("--every-project")).toEqual(["No plans."]);
@@ -136,11 +134,11 @@ describe("plan delete", () => {
 
 describe("plan list", () => {
   async function twoProjects() {
-    const studio = await project("studio", "--repository", checkout);
-    const other = await project("other");
-    await planFor("alpha", studio);
-    await planFor("beta", other);
-    await planFor("shared", other, studio);
+    const studio = await projectId("studio", "--repository", checkout);
+    const other = await projectId("other");
+    await addPlan("alpha", studio);
+    await addPlan("beta", other);
+    await addPlan("shared", other, studio);
     return { studio, other };
   }
 
@@ -162,11 +160,12 @@ describe("plan list", () => {
   it.each([
     ["outside Git", plain],
     ["in a repository that no project has", checkout],
+    ["in a repository that has no main checkout", bareWorktree],
   ])("shows every plan %s, and says so first", async (_, directory) => {
-    await planFor("memlog", await project("studio"));
+    await addPlan("memlog", await projectId("studio"));
     from(directory);
 
-    expect(await names()).toEqual(["No project matches this directory. Listing every plan.", "memlog"]);
+    expect(await names()).toEqual(["No project was found for this directory. Listing every plan.", "memlog"]);
   });
 
   it("says as JSON which project it narrowed to, if any", async () => {
@@ -182,6 +181,22 @@ describe("plan list", () => {
     expect(every).toMatchObject({ projectId: null, plans: [{}, {}, {}] });
   });
 
+  it("is refused, not widened, when several projects match the directory", async () => {
+    const old = join(root, "old");
+    mkdirSync(old);
+    const first = await projectId("alpha", "--repository", old);
+    const second = await projectId("beta", "--repository", checkout);
+    rmSync(old, { recursive: true });
+    symlinkSync(checkout, old, "junction");
+    from(checkout);
+
+    const errors = await refused("list");
+    rmSync(old);
+
+    expect(errors).toMatch(/^Several projects have the repository /);
+    expect(errors).toContain(`alpha ${first}, beta ${second}. Give --project <id>.`);
+  });
+
   it("is refused where Git cannot say what the repository is", async () => {
     from(broken);
 
@@ -189,8 +204,8 @@ describe("plan list", () => {
   });
 
   it("is cut to the limit, leaves out archived plans unless asked, and says how to read the rest", async () => {
-    const studio = await project("studio");
-    const [, , old] = [await planFor("a", studio), await planFor("b", studio), await planFor("c", studio)];
+    const studio = await projectId("studio");
+    const [, , old] = [await addPlan("a", studio), await addPlan("b", studio), await addPlan("c", studio)];
     await lines("edit", old, "--state", "archived");
 
     expect(await names("--every-project", "--limit", "1")).toEqual([
@@ -211,12 +226,14 @@ describe("a plan command that cannot be done", () => {
   });
 
   it("says that a name is taken, and how to see the others", async () => {
-    const studio = await project("studio");
-    await planFor("memlog", studio);
+    const studio = await projectId("studio");
+    await addPlan("memlog", studio);
 
     const errors = await refused("add", "memlog", "--title", "A", "--project", studio);
 
     expect(errors).toBe(`Another plan has this short name. ${seePlans}`);
+    const other = await addPlan("other", studio);
+    expect(await refused("edit", other, "--name", "memlog")).toBe(errors);
   });
 
   it("says that no project has an id", async () => {
@@ -237,6 +254,7 @@ describe("a plan command that cannot be done", () => {
     [["list", "--project", "studio"], '"studio" is not an id.'],
     [["list", "--project", missing, "--every-project"], "Give --project or --every-project, not both."],
     [["list", "--limit", "0"], "--limit takes a number from 1."],
+    [["list", "--project", missing, "--project", missing], "Give one --project to list."],
     [["show", missing], 'Unknown command "plan show".'],
   ]);
 });
@@ -244,7 +262,7 @@ describe("a plan command that cannot be done", () => {
 // What each command may print for a usual plan, so that output does not grow unnoticed.
 describe("the length of what is printed", () => {
   it("stays within each command's limit", async () => {
-    const id = await planFor("memlog", await project("studio"));
+    const id = await addPlan("memlog", await projectId("studio"));
     await expectWithinLimits(lines, [
       [["list", "--every-project"], 80],
       [["edit", id, "--state", "done"], 50],

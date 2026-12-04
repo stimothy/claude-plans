@@ -119,7 +119,11 @@ const every: Narrowed = { projectId: null, note: [] };
 
 // Which plans to list: those of the project that was named, or of the repository that this runs in.
 function narrowing(typed: Typed): (api: ServerApi) => Promise<Narrowed> {
-  const named = text(typed.values["project"]);
+  const [named, ...others] = namedProjects(typed) ?? [];
+  // Only one narrows a list, and taking one of several would leave the plans of the others out unsaid.
+  if (others.length > 0) {
+    throw new UsageMistake("Give one --project to list.");
+  }
   if (typed.values["every-project"] === true) {
     if (named !== undefined) {
       throw new UsageMistake("Give --project or --every-project, not both.");
@@ -127,15 +131,14 @@ function narrowing(typed: Typed): (api: ServerApi) => Promise<Narrowed> {
     return () => Promise.resolve(every);
   }
   if (named !== undefined) {
-    const projectId = requireId(named, seeProjects(typed));
-    return () => Promise.resolve({ projectId, note: [] });
+    return () => Promise.resolve({ projectId: named, note: [] });
   }
   return async (api) => {
     try {
       return { projectId: (await currentProject(api, seeProjects(typed))).id, note: [] };
     } catch (error) {
       if (error instanceof NoProject) {
-        return { projectId: null, note: ["No project matches this directory. Listing every plan."] };
+        return { projectId: null, note: ["No project was found for this directory. Listing every plan."] };
       }
       throw error;
     }
@@ -143,7 +146,7 @@ function narrowing(typed: Typed): (api: ServerApi) => Promise<Narrowed> {
 }
 
 const listing = resourceCommand(
-  { ...listOptions, project: { type: "string" }, "every-project": { type: "boolean" } },
+  { ...listOptions, project: fieldOptions.project, "every-project": { type: "boolean" } },
   [],
   (typed) => {
     const cut = cutting<Plan>(typed.values, (plan) => plan.state === "archived");

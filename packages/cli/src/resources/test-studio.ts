@@ -81,6 +81,13 @@ export function useStudio() {
     return { id: line.split(" ")[1] ?? "", rest };
   }
 
+  // Adds a plan that covers the given projects, and returns its id.
+  async function addPlan(name: string, ...projectIds: string[]): Promise<string> {
+    const covered = projectIds.flatMap((id) => ["--project", id]);
+    const [line = ""] = await printed("plan", "add", name, "--title", `The ${name} plan`, ...covered);
+    return line.split(" ")[1] ?? "";
+  }
+
   // Declares a test for each way of typing a group's command wrongly, which is answered briefly with where its help
   // is.
   function itRefusesMistakes(group: string, mistakes: readonly (readonly [string[], string])[]): void {
@@ -117,5 +124,5 @@ export function useStudio() {
     await Promise.all(projects.map(({ id }) => ask(projectsContract.item.pathFor(id), "DELETE")));
   });
 
-  return { root, dataDirectory, run, project, ask, printed, lines, add, itRefusesMistakes };
+  return { root, dataDirectory, run, project, ask, printed, lines, add, addPlan, itRefusesMistakes };
 }

@@ -92,7 +92,7 @@ A plan is a piece of work in one or more projects. The command keeps them too:
 In a project's repository, `plan add` covers that project and `plan list` shows the plans that cover it.
 `--project <id>` names a project instead, and on `add` and `edit` it can be repeated. On `edit`, the projects
 named replace all of the plan's projects. `plan list --every-project` lists every plan, as `list` also does,
-saying so, where no project matches the directory.
+saying so, where it finds no project for the directory.
 
 A plan is `planning`, `implementing`, `done`, or `archived`. `claude-plans help plan` lists every option, and each
 command also takes `--json`.
