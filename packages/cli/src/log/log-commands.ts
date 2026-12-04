@@ -105,11 +105,12 @@ const addCommand = resourceCommand(
 
 const show = resourceCommand({ plan: { type: "string" } }, ["<id>..."], (typed) => {
   const planId = planOf(typed);
-  const calls = typed.positionals.map((given) => ({
-    method: item.read.method,
-    path: item.pathFor(planId, entryId(given)),
-    next: { 404: "Check the ids of the plan and of the entry." },
-  }));
+  const calls = typed.positionals.map((given) => {
+    const id = entryId(given);
+    // Which of several was not found is said, since the server's words do not name it.
+    const next = { 404: `Check the ids of the plan and of entry ${id}.` };
+    return { method: item.read.method, path: item.pathFor(planId, id), next };
+  });
   return async (api) => {
     const entries = await Promise.all(calls.map((call) => api.send(call, item.read.response)));
     return typed.values["json"] === true ? [jsonLine({ entries })] : entries.flatMap(wholeEntry);

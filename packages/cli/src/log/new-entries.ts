@@ -21,7 +21,9 @@ const person = z.enum(personSchema.options, { error: "takes user or claude." });
 
 // In a batch, a number is an earlier line of it, and text is the id of a saved entry.
 const wanted = { error: "takes ids of entries, and numbers of earlier lines." };
-const targets = z.array(z.union([z.int(wanted).positive(wanted), idSchema], wanted), wanted);
+const isTarget = (value: unknown): boolean =>
+  typeof value === "number" ? Number.isSafeInteger(value) && value > 0 : idSchema.safeParse(value).success;
+const targets = z.array(z.custom<number | string>(isTarget, wanted), wanted);
 
 // One entry, in the words of the options.
 const typedSchema = z
@@ -75,9 +77,18 @@ function parsed(json: string, line: string): unknown {
   }
 }
 
+// An entry is never reworded, so bytes that are not UTF-8 are refused rather than replaced.
+function decoded(input: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(input);
+  } catch {
+    throw new UsageMistake("Standard input is not UTF-8 text.");
+  }
+}
+
 /** Returns the entries of a batch, which has one on each line. A mistake names its line. */
-export function batchOfEntries(input: string): NewEntry[] {
-  const lines = input.trimEnd().split("\n");
+export function batchOfEntries(input: Uint8Array): NewEntry[] {
+  const lines = decoded(input).trimEnd().split("\n");
   if (lines.join("").trim() === "") {
     throw new UsageMistake("Standard input has no entry.");
   }

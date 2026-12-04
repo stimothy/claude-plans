@@ -1,45 +1,35 @@
 import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { entriesContract } from "@claude-plans/domain";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { itKeepsHelpShort, useStudio } from "../resources/test-studio.ts";
+import { itKeepsHelpShort } from "../resources/test-studio.ts";
+import { useLog } from "./test-log.ts";
 
 const missing = "00000000-0000-4000-8000-000000000000";
 
-const { dataDirectory, run, runWith, ask, printed, add, addPlan, itRefusesMistakes } = useStudio();
+const { dataDirectory, run, runWith, printed, current, logged, added, asked, itRefusesMistakes } = useLog();
 
-// A plan with entries cannot be deleted, so each test has a plan and a project of names that no other has.
-let tests = 0;
-let plan = "";
-beforeEach(async () => {
-  tests += 1;
-  const { id } = await add(`project-${String(tests)}`);
-  plan = await addPlan(`plan-${String(tests)}`, id);
-});
-
-const logged = async () => entriesContract.list.response.parse((await ask(entriesContract.pathFor(plan))).body);
-
-// Adds one entry with the options given, and returns its id.
-async function added(...given: string[]): Promise<string> {
-  const [line = ""] = await printed("log", "add", "--plan", plan, ...given);
-  return line.split(" ")[1] ?? "";
-}
-
-const asked = () => added("--by", "claude", "--type", "question", "--for", "user", "Can a plan be deleted?");
-
-const batch = (input: string, ...more: string[]) => runWith(input, "log", "add", "--plan", plan, "--batch", ...more);
+const batch = (input: string, ...more: string[]) =>
+  runWith(input, "log", "add", "--plan", current.plan, "--batch", ...more);
 
 const jsonLines = (...entries: object[]) => entries.map((entry) => `${JSON.stringify(entry)}\n`).join("");
 
 const decided = { type: "decision", by: "user", summary: "Only an empty one." };
 
+// All that the command has written to the studio's own logs.
+function commandLogs(): string {
+  const logs = join(dataDirectory, "logs");
+  const files = existsSync(logs) ? readdirSync(logs).filter((name) => name.startsWith("cli")) : [];
+  return files.map((name) => readFileSync(join(logs, name), "utf8")).join("");
+}
+
 describe("log add", () => {
   it("adds one entry, and prints its number and id only", async () => {
-    const first = await printed("log", "add", "--plan", plan, "--by", "claude", "--type", "assumption", "So");
+    const first = await printed("log", "add", "--plan", current.plan, "--by", "claude", "--type", "assumption", "So");
     const second = await printed(
-      ...["log", "add", "--plan", plan, "--by", "claude", "--type", "question", "--for", "user"],
+      ...["log", "add", "--plan", current.plan, "--by", "claude", "--type", "question", "--for", "user"],
       ...["--detail", "Two\nlines", "Can it?"],
     );
     const { entries } = await logged();
@@ -68,6 +58,22 @@ describe("log add", () => {
     ]);
   });
 
+  it("makes a link for each target of one kind", async () => {
+    const [first, second] = [await asked(), await asked()];
+
+    await added("--by", "user", "--type", "decision", "--resolves", first, "--resolves", second, "Both");
+    await batch(jsonLines({ type: "question", by: "user", for: "claude", summary: "So?" }));
+    await batch(jsonLines({ ...decided, replaces: [first, second] }));
+    const { links } = await logged();
+
+    expect(links.map(({ kind, toNumber }) => [kind, toNumber])).toEqual([
+      ["resolves", 1],
+      ["resolves", 2],
+      ["replaces", 1],
+      ["replaces", 2],
+    ]);
+  });
+
   it("adds a batch from standard input, whose lines may link to earlier ones and to saved entries", async () => {
     const assumed = await added("--by", "claude", "--type", "assumption", "So");
 
@@ -91,7 +97,7 @@ describe("log add", () => {
 
   it("reads the batch that is piped to the program itself", async () => {
     const program = join(import.meta.dirname, "..", "main.ts");
-    const given = [program, "log", "add", "--plan", plan, "--batch", "--data-directory", dataDirectory];
+    const given = [program, "log", "add", "--plan", current.plan, "--batch", "--data-directory", dataDirectory];
 
     const output = execFileSync(process.execPath, given, { input: jsonLines(decided), encoding: "utf8" });
     const { entries } = await logged();
@@ -121,6 +127,7 @@ describe("log add", () => {
     ],
     [JSON.stringify({ ...decided, type: "question" }), "Line 2: for: names who must answer a question"],
     [JSON.stringify({ ...decided, resolves: [0] }), "Line 2: resolves: takes ids of entries, and numbers of earlier"],
+    [JSON.stringify({ ...decided, resolves: ["1"] }), "Line 2: resolves: takes ids of entries, and numbers of"],
     [JSON.stringify({ ...decided, resolves: "x" }), "Line 2: resolves: takes ids of entries, and numbers of earlier"],
     [JSON.stringify({ ...decided, resolves: [1] }), "Line 2: Only a decision or an assumption resolves, and only"],
   ])("adds nothing of a batch whose second line is %j, and names the line", async (line, problem) => {
@@ -131,6 +138,31 @@ describe("log add", () => {
     expect(result.errors).toContain(problem);
     expect(result.errors).not.toContain("empty one");
     expect((await logged()).entries).toEqual([]);
+  });
+
+  it("neither prints nor logs a line that is not JSON", async () => {
+    const result = await batch('{"summary": sekret}\n');
+
+    expect(result).toMatchObject({ code: 2, output: "" });
+    expect(result.errors).toContain("Line 1: This is not JSON.");
+    expect(result.errors).not.toContain("sekret");
+    expect(commandLogs()).not.toContain("sekret");
+  });
+
+  it("refuses input that is not UTF-8, instead of saving it altered", async () => {
+    const latin = Buffer.from(jsonLines({ ...decided, summary: "caf\u00E9" }), "latin1");
+
+    const result = await runWith(latin, "log", "add", "--plan", current.plan, "--batch");
+
+    expect(result).toMatchObject({ code: 2, output: "" });
+    expect(result.errors).toContain("Standard input is not UTF-8 text.");
+    expect((await logged()).entries).toEqual([]);
+  });
+
+  it("names the first line too when the server refuses it", async () => {
+    const result = await batch(jsonLines({ ...decided, resolves: [missing] }, decided));
+
+    expect(result.errors).toBe("Line 1: No entry has the id of a link.");
   });
 
   it("says that standard input held no entry", async () => {
@@ -144,7 +176,7 @@ describe("log add", () => {
     const decision = await added("--by", "user", "--type", "decision", "Yes");
 
     const result = await run(
-      ...["log", "add", "--plan", plan, "--by", "user", "--type", "decision", "--resolves", decision, "No"],
+      ...["log", "add", "--plan", current.plan, "--by", "user", "--type", "decision", "--resolves", decision, "No"],
     );
 
     expect(result.code).toBe(1);
@@ -155,61 +187,6 @@ describe("log add", () => {
     const result = await run("log", "add", "--plan", missing, "--by", "user", "--type", "decision", "A");
 
     expect(result.errors).toMatch(/^No plan has this id\. See the plans with: claude-plans plan list /);
-  });
-});
-
-describe("log show", () => {
-  it("shows each entry with its detail and its links, in the order asked for", async () => {
-    const question = await asked();
-    const answer = await added("--by", "user", "--type", "decision", "--resolves", question, "--detail", "A\nB", "No");
-
-    expect(await printed("log", "show", "--plan", plan, answer, question)).toEqual([
-      `2 ${answer} decision standing by:user No`,
-      "detail:",
-      "  A",
-      "  B",
-      `resolves 1 ${question}`,
-      `1 ${question} question answered:2 by:claude for:user Can a plan be deleted?`,
-      `resolved by 2 ${answer}`,
-    ]);
-  });
-
-  it("names each way that an entry was ended, and marks a reviewed assumption", async () => {
-    const assumed = await added("--by", "claude", "--type", "assumption", "So");
-    await ask(entriesContract.item.pathFor(plan, assumed), "PATCH", { reviewed: true });
-
-    const before = await printed("log", "show", "--plan", plan, assumed);
-    const newer = await added("--by", "user", "--type", "decision", "--confirms", assumed, "Yes");
-    const after = await printed("log", "show", "--plan", plan, assumed);
-
-    expect(before).toEqual([`1 ${assumed} assumption standing by:claude reviewed So`]);
-    expect(after).toEqual([`1 ${assumed} assumption confirmed:2 by:claude reviewed So`, `confirmed by 2 ${newer}`]);
-  });
-
-  it("prints stored text so that it cannot pass for output of the command's own", async () => {
-    const id = await added("--by", "user", "--type", "decision", "--detail", "a\u001B[2J\n9 fake", "Sum");
-
-    expect(await printed("log", "show", "--plan", plan, id)).toEqual([
-      `1 ${id} decision standing by:user Sum`,
-      "detail:",
-      "  a[2J",
-      "  9 fake",
-    ]);
-  });
-
-  it("gives whole entries as JSON", async () => {
-    const id = await asked();
-
-    const [line = ""] = await printed("log", "show", "--plan", plan, id, "--json");
-
-    expect(JSON.parse(line)).toMatchObject({ entries: [{ id, number: 1, state: "open", detail: "", links: [] }] });
-  });
-
-  it("says that the plan has no such entry", async () => {
-    const result = await run("log", "show", "--plan", plan, missing);
-
-    expect(result).toMatchObject({ code: 1, output: "" });
-    expect(result.errors).toBe("This plan has no entry with this id. Check the ids of the plan and of the entry.");
   });
 });
 
@@ -226,6 +203,11 @@ describe("a log command that cannot be done", () => {
     [["add", "--plan", missing, ...one, "--resolves", "7", "A"], '"7" is not an id.'],
     [["add", "--plan", missing, "--batch", "A"], "--batch takes its entries from standard input only."],
     [["add", "--plan", missing, "--batch", "--by", "user"], "--batch takes its entries from standard input only."],
+    [
+      ["add", "--plan", missing, "--batch", "--resolves", missing],
+      "--batch takes its entries from standard input only.",
+    ],
+    [["add", "--plan", missing, ...one, "two\nlines"], "<summary>: Keep the summary on one line."],
     [["add", "--plan", missing, ...one, "A", "B"], 'Unexpected argument "B".'],
     [["show", "--plan", missing], "Give <id>."],
     [["show", missing], "Give --plan <id>."],
@@ -236,8 +218,8 @@ describe("a log command that cannot be done", () => {
 
 describe("the length of what is printed", () => {
   it("stays within each command's limit", async () => {
-    const [line = ""] = await printed("log", "add", "--plan", plan, "--by", "user", "--type", "decision", "A");
-    const shown = await printed("log", "show", "--plan", plan, line.split(" ")[1] ?? "");
+    const [line = ""] = await printed("log", "add", "--plan", current.plan, "--by", "user", "--type", "decision", "A");
+    const shown = await printed("log", "show", "--plan", current.plan, line.split(" ")[1] ?? "");
 
     expect(line.length).toBeLessThanOrEqual(45);
     expect(shown.join("\n").length).toBeLessThanOrEqual(80);

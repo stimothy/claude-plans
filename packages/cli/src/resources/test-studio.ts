@@ -60,7 +60,7 @@ export function useStudio() {
   const run = (...given: string[]) => runRecorded(copy, [...given, "--data-directory", dataDirectory]);
   const project = (...given: string[]) => run("project", ...given);
   // Runs a command with what it reads from its standard input.
-  const runWith = (input: string, ...given: string[]) =>
+  const runWith = (input: string | Uint8Array, ...given: string[]) =>
     runRecorded(copy, [...given, "--data-directory", dataDirectory], input);
 
   // Sends the server a request of its own, which is quicker than a command where the command is not what is tested.
