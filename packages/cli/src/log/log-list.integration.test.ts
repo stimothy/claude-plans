@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { expectInert, missing, unsafeDetail, useLog } from "./test-log.ts";
+import { expectNoPlan, expectInert, missing, unsafeDetail, useLog } from "./test-log.ts";
 
 const { run, runWith, printed, current, logged, added, asked, commandLogs, whileUnreadable, itRefusesMistakes } =
   useLog();
@@ -150,10 +150,7 @@ describe("log list", () => {
   });
 
   it("says that no plan has the id", async () => {
-    const result = await run("log", "list", "--plan", missing);
-
-    expect(result.code).toBe(1);
-    expect(result.errors).toContain("See the plans with: claude-plans plan list");
+    expectNoPlan(await run("log", "list", "--plan", missing));
   });
 
   itRefusesMistakes("log", [

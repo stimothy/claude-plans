@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { type Project, projectsContract } from "@claude-plans/domain";
 
 import type { ServerApi } from "../api/server-api.ts";
-import { type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
+import { commandGroup, text, type Typed, UsageMistake } from "../command.ts";
 import { indented, jsonLine, printable } from "../output/printed.ts";
 import {
   aboutOne,
@@ -167,13 +167,4 @@ const show = resourceCommand({ project: { type: "string" } }, ["[<id>]"], (typed
 const remove = removeCommand(item, seeProjects, wrote);
 
 /** The commands that start with `project`. */
-export const projectCommands: CommandGroup = {
-  help,
-  commands: new Map([
-    ["add", add],
-    ["list", listing],
-    ["show", show],
-    ["edit", edit],
-    ["delete", remove],
-  ]),
-};
+export const projectCommands = commandGroup(help, { add, list: listing, show, edit, delete: remove });

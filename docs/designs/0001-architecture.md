@@ -259,6 +259,10 @@ repository with no main checkout, or in one that no project has, it lists every 
 refused where Git cannot answer or several projects match. A line of the list has the plan's state, and its
 counts of open questions and of assumptions not marked reviewed when they are above zero.
 
+`plan show` prints a plan's digest as a line of counts, a line for each entry as `log list` prints it, and the change
+number. A part that was cut ends with the `log list` command that gives its rest. The plan is always named by its id,
+not taken from the current repository.
+
 `log add`, `log list`, `log show`, and `log edit` keep a plan's entries, and every call names the plan. `add` takes
 one entry from its options, or with `--batch` a JSON object from each line of standard input, in the same words as the
 options, so that long text needs no shell quoting. The command checks each entry before it sends any, in those words,

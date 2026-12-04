@@ -255,7 +255,7 @@ describe("a plan command that cannot be done", () => {
     [["list", "--project", missing, "--every-project"], "Give --project or --every-project, not both."],
     [["list", "--limit", "0"], "--limit takes a number from 1."],
     [["list", "--project", missing, "--project", missing], "Give one --project to list."],
-    [["show", missing], 'Unknown command "plan show".'],
+    [["find", missing], 'Unknown command "plan find".'],
   ]);
 });
 

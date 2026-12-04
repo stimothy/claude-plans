@@ -24,6 +24,12 @@ export function expectInert(line: string): void {
   expect(JSON.parse(line)).toMatchObject({ entries: [{ detail: unsafeDetail }] });
 }
 
+/** Expects a command to have said that no plan has the id, and how to see the plans. */
+export function expectNoPlan({ code, errors }: { readonly code: number; readonly errors: string }): void {
+  expect(code).toBe(1);
+  expect(errors).toContain("See the plans with: claude-plans plan list");
+}
+
 /** Gives each test a plan whose log is empty, which `current` names. */
 export function useLog() {
   const studio = useStudio();
