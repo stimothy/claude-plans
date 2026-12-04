@@ -9,7 +9,7 @@ import { healthContract } from "@claude-plans/domain";
 import { z } from "zod";
 
 import { Refusal } from "../install/refusal.ts";
-import { printable } from "../output/printed.ts";
+import { printable, shellArgument } from "../output/printed.ts";
 import { askServer, findServer } from "../server/running-server.ts";
 
 /** One request of the API. */
@@ -58,7 +58,7 @@ export async function connectServer(dataDirectory: string, version: string): Pro
   if (server === undefined) {
     throw new Refusal(
       `No server is running on ${dataDirectory}. ` +
-        `Start it with: claude-plans start --detached --data-directory "${dataDirectory}"`,
+        `Start it with: claude-plans start --detached --data-directory ${shellArgument(dataDirectory)}`,
     );
   }
   requireSameVersion((await askServer(server.port, healthContract.path)).body, version);

@@ -19,3 +19,19 @@ export const jsonLine = (value: unknown): string =>
     unprintable,
     (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+
+/**
+ * Returns a value as one argument of a command that is printed to be run. It is in double quotes, which every shell
+ * takes, unless the shell would act on something inside them, and then in single quotes, which Windows `cmd` does not
+ * take.
+ */
+export function shellArgument(value: string, platform: NodeJS.Platform = process.platform): string {
+  const windows = platform === "win32";
+  // A backslash separates the parts of a Windows path, and only elsewhere has a meaning in double quotes.
+  const acted = windows ? /[$`"]/ : /[$`"\\!]/;
+  if (!acted.test(value)) {
+    return `"${value}"`;
+  }
+  // A single quote is doubled in PowerShell, and elsewhere closes the quotes, is escaped, and opens them again.
+  return `'${value.replaceAll("'", windows ? "''" : String.raw`'\''`)}'`;
+}
