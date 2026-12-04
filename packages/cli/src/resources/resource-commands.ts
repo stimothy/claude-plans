@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { type Call, connectServer, type ServerApi } from "../api/server-api.ts";
 import { type Command, text, type Typed, UsageMistake } from "../command.ts";
-import { jsonLine, printable, shellArgument } from "../output/printed.ts";
+import { jsonLine, printable, quotedDirectory } from "../output/printed.ts";
 import type { Terminal } from "../terminal.ts";
 
 const listed = 50;
@@ -42,7 +42,7 @@ export function resourceCommand(options: Command["options"], takes: readonly str
 /** The option that makes a command use the same data directory as the one typed, or nothing. */
 export function sameDirectory({ values }: Typed): string {
   const directory = text(values["data-directory"]);
-  return directory === undefined ? "" : ` --data-directory ${shellArgument(directory)}`;
+  return directory === undefined ? "" : ` --data-directory ${quotedDirectory(directory)}`;
 }
 
 /** How to see the records of the same data directory with a list command, to follow a refusal. */
