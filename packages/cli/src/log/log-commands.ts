@@ -6,7 +6,7 @@
 import { entriesContract, type EntryEdit, linkKindSchema, type NewEntry } from "@claude-plans/domain";
 
 import type { ServerApi } from "../api/server-api.ts";
-import { type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
+import { commandGroup, text, type Typed, UsageMistake } from "../command.ts";
 import { Refusal } from "../install/refusal.ts";
 import { jsonLine } from "../output/printed.ts";
 import { requireId, resourceCommand, seeWith } from "../resources/resource-commands.ts";
@@ -169,12 +169,4 @@ const edit = resourceCommand(
 );
 
 /** The commands that start with `log`. */
-export const logCommands: CommandGroup = {
-  help,
-  commands: new Map([
-    ["add", addCommand],
-    ["list", list],
-    ["show", show],
-    ["edit", edit],
-  ]),
-};
+export const logCommands = commandGroup(help, { add: addCommand, list, show, edit });

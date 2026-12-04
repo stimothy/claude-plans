@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { indented, jsonLine, printable } from "./printed.ts";
+import { indented, jsonLine, printable, quotedDirectory } from "./printed.ts";
 
 // A terminal escape, a bell, a delete, an 8-bit control, and the two separators that start a line.
 const hostile = "a\u001B[2Jb\u0007c\u007Fd\u009Be f g";
@@ -31,5 +31,27 @@ describe("stored text that is printed", () => {
 
     expect(line).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}]/u);
     expect(JSON.parse(line)).toEqual({ text: `${hostile}\n` });
+  });
+});
+
+describe("a data directory in a printed command", () => {
+  it.each(["/tmp/my plans", "/tmp/it's", "/tmp/one\\two", "C:\\Users\\O'Brien\\My Plans"])(
+    "is in double quotes where every shell reads it as it is: %s",
+    (directory) => {
+      expect(quotedDirectory(directory)).toBe(`"${directory}"`);
+    },
+  );
+
+  it.each([
+    "/tmp/plans$HOME",
+    "/tmp/a`id`",
+    `/tmp/say "no"`,
+    "/tmp/say \u201Cno\u201D",
+    "/tmp/now!",
+    "C:\\%TEMP%",
+    "C:\\end\\",
+    "\\\\server\\share",
+  ])("is left to be filled in where some shell would change it: %s", (directory) => {
+    expect(quotedDirectory(directory)).toBe("<your data directory>");
   });
 });

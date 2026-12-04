@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { type Call, connectServer, type ServerApi } from "../api/server-api.ts";
 import { type Command, text, type Typed, UsageMistake } from "../command.ts";
-import { jsonLine, printable } from "../output/printed.ts";
+import { jsonLine, printable, quotedDirectory } from "../output/printed.ts";
 import type { Terminal } from "../terminal.ts";
 
 const listed = 50;
@@ -39,11 +39,15 @@ export function resourceCommand(options: Command["options"], takes: readonly str
   };
 }
 
-/** How to see the records of the same data directory with a list command, to follow a refusal. */
-export function seeWith(kind: string, listing: string, { values }: Typed): string {
+/** The option that makes a command use the same data directory as the one typed, or nothing. */
+export function sameDirectory({ values }: Typed): string {
   const directory = text(values["data-directory"]);
-  const option = directory === undefined ? "" : ` --data-directory "${directory}"`;
-  return `See the ${kind} with: claude-plans ${listing}${option}`;
+  return directory === undefined ? "" : ` --data-directory ${quotedDirectory(directory)}`;
+}
+
+/** How to see the records of the same data directory with a list command, to follow a refusal. */
+export function seeWith(kind: string, listing: string, typed: Typed): string {
+  return `See the ${kind} with: claude-plans ${listing}${sameDirectory(typed)}`;
 }
 
 /** Returns an id that was typed, or says that it is not one. */

@@ -3,10 +3,10 @@
  *
  * @packageDocumentation
  */
-import { type Plan, planSchema, plansContract } from "@claude-plans/domain";
+import { digestContract, type Plan, planSchema, plansContract } from "@claude-plans/domain";
 
 import type { ServerApi } from "../api/server-api.ts";
-import { type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
+import { commandGroup, text, type Typed, UsageMistake } from "../command.ts";
 import { jsonLine, printable } from "../output/printed.ts";
 import { currentProject, NoProject } from "../projects/current-project.ts";
 import {
@@ -20,13 +20,16 @@ import {
   requireChange,
   requireId,
   resourceCommand,
+  sameDirectory,
   seeWith,
   written,
 } from "../resources/resource-commands.ts";
+import { attentionCounts, digestLines } from "./digest-lines.ts";
 
 const help = `Usage:
   claude-plans plan add <name> --title <text> [--project <id>]...
   claude-plans plan list [--project <id> | --every-project] [--all] [--limit <count>]
+  claude-plans plan show <id> [--limit <count>]
   claude-plans plan edit <id> [--name <name>] [--title <text>] [--state <state>] [--project <id>]...
   claude-plans plan delete <id>
 Each also takes --json and --data-directory <path>.
@@ -99,11 +102,7 @@ const edit = resourceCommand(
 
 // The counts that ask for someone's attention are given when there is something to attend to.
 function line({ shortName, id, state: reached, counts, title }: Plan): string {
-  const attention = Object.entries({
-    "open-for-user": counts.openForUser,
-    "open-for-claude": counts.openForClaude,
-    unreviewed: counts.unreviewedAssumptions,
-  })
+  const attention = Object.entries(attentionCounts(counts))
     .filter(([, count]) => count > 0)
     .map(([name, count]) => ` ${name}:${String(count)}`);
   return `${shortName} ${id} ${reached}${attention.join("")} ${printable(title)}`;
@@ -164,15 +163,28 @@ const listing = resourceCommand(
   },
 );
 
+// The query of a digest, which limits each of its parts.
+function digestQuery({ values }: Typed): string {
+  const limit = text(values["limit"]);
+  const [issue] = digestContract.query.safeParse(onlyGiven({ limit })).error?.issues ?? [];
+  if (issue !== undefined) {
+    throw new UsageMistake(`--limit: ${issue.message}`);
+  }
+  return limit === undefined ? "" : `?limit=${limit}`;
+}
+
+// What a session needs to carry on with a plan. The plan is always named, never guessed from the repository.
+const show = resourceCommand({ limit: { type: "string" } }, ["<id>"], (typed) => {
+  const planId = typed.positionals[0] ?? "";
+  const about = aboutOne(digestContract, digestContract.method, seePlans(typed), planId);
+  const call = { ...about, path: `${about.path}${digestQuery(typed)}` };
+  return async (api) => {
+    const digest = await api.send(call, digestContract.response);
+    return typed.values["json"] === true ? [jsonLine(digest)] : digestLines(planId, digest, sameDirectory(typed));
+  };
+});
+
 const remove = removeCommand(item, seePlans, (plan, { values }) => written(plan, values));
 
 /** The commands that start with `plan`. */
-export const planCommands: CommandGroup = {
-  help,
-  commands: new Map([
-    ["add", add],
-    ["list", listing],
-    ["edit", edit],
-    ["delete", remove],
-  ]),
-};
+export const planCommands = commandGroup(help, { add, list: listing, show, edit, delete: remove });

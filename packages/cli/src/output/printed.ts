@@ -19,3 +19,16 @@ export const jsonLine = (value: unknown): string =>
     unprintable,
     (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+
+// What `cmd`, PowerShell, or a Unix shell acts on inside double quotes. Curly quotes close them in PowerShell, and a
+// backslash is acted on only when doubled or last.
+const actedOn = /[$`"!%\u201C-\u201E]|\\\\|\\$/;
+
+/**
+ * Returns a data directory as it is written in a command that is printed to be run: in double quotes. No one way of
+ * quoting suits every shell, so a path that one of them would change there is left to be filled in, by words that no
+ * shell runs as they stand.
+ */
+export function quotedDirectory(directory: string): string {
+  return actedOn.test(directory) ? "<your data directory>" : `"${directory}"`;
+}

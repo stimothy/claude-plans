@@ -33,6 +33,11 @@ export interface CommandGroup {
   readonly commands: ReadonlyMap<string, Command>;
 }
 
+/** Returns the commands that share a first word, each named by its second word. */
+export function commandGroup(help: string, commands: Readonly<Record<string, Command>>): CommandGroup {
+  return { help, commands: new Map(Object.entries(commands)) };
+}
+
 /** A command that was typed wrongly, which is answered with where to find the help. */
 export class UsageMistake extends Error {}
 
