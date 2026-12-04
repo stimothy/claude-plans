@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { useLog } from "./test-log.ts";
-
-const missing = "00000000-0000-4000-8000-000000000000";
+import { missing, useLog } from "./test-log.ts";
 
 const { run, printed, current, logged, added, asked, itRefusesMistakes } = useLog();
 

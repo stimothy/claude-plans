@@ -1,9 +1,7 @@
 import { entriesContract } from "@claude-plans/domain";
 import { describe, expect, it } from "vitest";
 
-import { useLog } from "./test-log.ts";
-
-const missing = "00000000-0000-4000-8000-000000000000";
+import { expectInert, missing, unsafeDetail, useLog } from "./test-log.ts";
 
 const { run, ask, printed, current, added, asked } = useLog();
 
@@ -73,13 +71,11 @@ describe("log show", () => {
   });
 
   it("gives JSON with no character that could act on a terminal", async () => {
-    const detail = "a\u009Bb\u2028c";
-    const id = await added("--by", "user", "--type", "decision", "--detail", detail, "A");
+    const id = await added("--by", "user", "--type", "decision", "--detail", unsafeDetail, "A");
 
     const [line = ""] = await printed("log", "show", "--plan", current.plan, id, "--json");
 
-    expect(line).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}]/u);
-    expect(JSON.parse(line)).toMatchObject({ entries: [{ detail }] });
+    expectInert(line);
   });
 
   it("says that the plan has no such entry", async () => {

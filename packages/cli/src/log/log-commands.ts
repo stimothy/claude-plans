@@ -11,8 +11,8 @@ import { Refusal } from "../install/refusal.ts";
 import { jsonLine } from "../output/printed.ts";
 import { requireId, resourceCommand, seeWith } from "../resources/resource-commands.ts";
 import type { Terminal } from "../terminal.ts";
-import { entryLine, wholeEntry } from "./entry-lines.ts";
-import { listedLines, listQuery, listQueryOptions } from "./list-query.ts";
+import { entryLine, listedLines, wholeEntry } from "./entry-lines.ts";
+import { listQuery, listQueryOptions } from "./list-query.ts";
 import { batchOfEntries, newEntry } from "./new-entries.ts";
 
 const help = `Usage, each with --plan <id>:

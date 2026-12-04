@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import type { EntryWithLinks, LinkKind, ReadEntry, ReadLink } from "@claude-plans/domain";
+import type { EntryList, EntryWithLinks, LinkKind, ReadEntry, ReadLink } from "@claude-plans/domain";
 
 import { indented, printable } from "../output/printed.ts";
 
@@ -48,5 +48,18 @@ export function wholeEntry(entry: EntryWithLinks): string[] {
     entryLine(entry, links),
     ...(detail === "" ? [] : ["detail:", ...indented(detail)]),
     ...links.map((link) => linkLine(id, link)),
+  ];
+}
+
+/**
+ * Returns the lines of a list: one for each entry, then how to read the rest of a cut list, or the change number to
+ * ask later what changed since.
+ */
+export function listedLines({ entries, links, change, next }: EntryList): string[] {
+  const found = entries.map((entry) => entryLine(entry, links));
+  return [
+    ...(found.length > 0 ? found : ["No entry matches."]),
+    ...Object.entries(next ?? {}).map(([word, value]) => `More: --${word} ${String(value)}`),
+    ...(change === null ? [] : [`change ${String(change)}`]),
   ];
 }

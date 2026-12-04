@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { useLog } from "./test-log.ts";
+import { expectInert, missing, unsafeDetail, useLog } from "./test-log.ts";
 
-const missing = "00000000-0000-4000-8000-000000000000";
-
-const { run, runWith, printed, current, logged, added, asked, itRefusesMistakes } = useLog();
+const { run, runWith, printed, current, logged, added, asked, commandLogs, whileUnreadable, itRefusesMistakes } =
+  useLog();
 
 const list = (...given: string[]) => printed("log", "list", "--plan", current.plan, ...given);
 
@@ -123,6 +122,25 @@ describe("log list", () => {
     expect(JSON.parse(line)).toEqual(await logged());
   });
 
+  it("gives JSON with no character that could act on a terminal", async () => {
+    await added("--by", "user", "--type", "decision", "--detail", unsafeDetail, "A");
+
+    const [line = ""] = await list("--json");
+
+    expectInert(line);
+  });
+
+  it("neither prints nor logs the searched text when the server fails", async () => {
+    const id = await added("--by", "user", "--type", "decision", "A");
+
+    const result = await whileUnreadable(id, () => run("log", "list", "--plan", current.plan, "--text", "sekret"));
+
+    expect(result).toMatchObject({ code: 1, output: "" });
+    expect(result.errors).not.toContain("sekret");
+    expect(commandLogs()).toContain("status 500");
+    expect(commandLogs()).not.toContain("sekret");
+  });
+
   it("stays within its limit for each entry", async () => {
     await added("--by", "user", "--type", "decision", "A");
 
@@ -140,6 +158,7 @@ describe("log list", () => {
 
   itRefusesMistakes("log", [
     [["list"], "Give --plan <id>."],
+    [["list", "--plan", missing, "--type", "decision", "--type", "assumption"], "Give --type once."],
     [["list", "--plan", missing, missing], "Unexpected argument"],
     [["list", "--plan", missing, "--type", "idea"], "--type: "],
     [["list", "--plan", missing, "--state", "done"], "--state: "],
