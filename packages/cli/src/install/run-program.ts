@@ -34,7 +34,9 @@ export function runProgram(
   directory: string,
   report?: (printed: string) => void,
 ): string {
-  const ended = spawnSync(program, given, { cwd: directory, env: environment(), encoding: "utf8" });
+  // What Git says is sometimes read, so it must answer in English.
+  const variables = program === "git" ? { ...environment(), LC_ALL: "C" } : environment();
+  const ended = spawnSync(program, given, { cwd: directory, env: variables, encoding: "utf8" });
   // One that could not be started printed nothing.
   const printed = ended.error === undefined ? ended.stdout.trim() : "";
   if (printed !== "") {

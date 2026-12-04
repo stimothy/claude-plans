@@ -1,65 +1,25 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { mkdirSync } from "node:fs";
+import { join, relative } from "node:path";
 
 import { plansContract, projectSchema, projectsContract } from "@claude-plans/domain";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { runRecorded } from "../recording-terminal.ts";
-import { freePort } from "../server/free-port.ts";
-import { askServer, findServer } from "../server/running-server.ts";
-import { readyDatabase } from "../server/stand-in-server.ts";
-import { type Surroundings, surroundingsOf } from "../surroundings.ts";
+import { copy, useStudio } from "./test-studio.ts";
 
-// The copy that these tests run from.
-const repository = resolve(import.meta.dirname, "..", "..", "..", "..");
-const copy: Surroundings = { repository, version: surroundingsOf(repository).version };
 const missing = "00000000-0000-4000-8000-000000000000";
 
 // One real server serves the whole file, and each test starts with no projects.
-const root = realpathSync.native(mkdtempSync(join(tmpdir(), "claude-plans-projects-")));
-const dataDirectory = join(root, "data");
+const { root, dataDirectory, project, ask, lines, add } = useStudio();
 const checkout = join(root, "checkout");
-const run = (...given: string[]) => runRecorded(copy, [...given, "--data-directory", dataDirectory]);
-const project = (...given: string[]) => run("project", ...given);
 
-beforeAll(async () => {
-  mkdirSync(dataDirectory);
+beforeAll(() => {
   mkdirSync(checkout);
-  readyDatabase(dataDirectory);
-  await run("start", "--detached", "--port", String(await freePort()), "--log-level", "error");
 });
 
-afterAll(async () => {
-  await run("stop");
-  rmSync(root, { recursive: true, force: true });
-});
-
-// Runs a command that must work, and returns the lines that it printed.
-async function lines(...given: string[]): Promise<string[]> {
-  const result = await project(...given);
-  expect(result).toMatchObject({ code: 0, errors: "" });
-  return result.output.split("\n");
-}
-
-// Adds a project, and returns its id, which a write prints after the name.
-async function added(name: string, ...more: string[]): Promise<string> {
-  const [line = ""] = await lines("add", name, "--title", `The ${name} project`, ...more);
-  return line.split(" ")[1] ?? "";
-}
+const added = async (name: string, ...more: string[]) => (await add(name, ...more)).id;
 
 const shown = async (id: string) => projectSchema.parse(JSON.parse((await lines("show", id, "--json"))[0] ?? ""));
-
-// Sends the server a request of its own, which is quicker than a command where the command is not what is tested.
-async function ask(path: string, method = "GET", body?: unknown) {
-  const server = await findServer(dataDirectory);
-  return askServer(server?.port ?? 0, path, { method, body });
-}
-
-beforeEach(async () => {
-  const { projects } = projectsContract.list.response.parse((await ask(projectsContract.path)).body);
-  await Promise.all(projects.map(({ id }) => ask(projectsContract.item.pathFor(id), "DELETE")));
-});
 
 describe("a write", () => {
   it("prints the project's name and id on one line, and nothing else", async () => {
@@ -205,7 +165,7 @@ describe("a project command that cannot be done", () => {
   it.each([
     [["add", "studio"], "Give --title."],
     [["add"], "Give <name>."],
-    [["show"], "Give <id>."],
+    [["delete"], "Give <id>."],
     [["show", "studio"], '"studio" is not an id.'],
     [["show", missing, "more"], 'Unexpected argument "more".'],
     [["edit", missing], "Give at least one thing to change."],
@@ -216,6 +176,8 @@ describe("a project command that cannot be done", () => {
     [["list", "--limit", "ten"], "--limit takes a number from 1."],
     [["list", "--title", "A"], "Unknown option '--title'"],
     [["remove", missing], 'Unknown command "project remove".'],
+    [["show", missing, "--project", missing], "Give <id> or --project, not both."],
+    [["show", "--project", "studio"], '"studio" is not an id.'],
   ])("refuses %j as a mistake, briefly, and says where the help is", async (given, problem) => {
     const result = await project(...given);
 

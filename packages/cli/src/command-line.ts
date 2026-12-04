@@ -80,7 +80,7 @@ interface Invocation {
 // The arguments must be the ones that the command names, no fewer and no more.
 function requireArguments({ takes = [] }: Command, given: readonly string[]): void {
   const absent = takes[given.length];
-  if (absent !== undefined) {
+  if (absent !== undefined && !absent.startsWith("[")) {
     throw new UsageMistake(`Give ${absent}.`);
   }
   const extra = given[takes.length];
