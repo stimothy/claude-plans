@@ -4,8 +4,7 @@ A planning studio for plans made with Claude. It runs on your own computer as a 
 `claude-plans` command.
 
 The project is at an early stage. You can install the studio, run it, check its health, and choose the web page's
-colors. The command keeps projects, plans, and their logs, though it cannot yet list a log or mark its entries, and
-the web page shows none of them.
+colors. The command keeps projects, plans, and their logs, and the web page shows none of them.
 
 ## Requirements
 
@@ -105,6 +104,7 @@ Claude, and gets a number in its plan and an id:
 ```sh
 claude-plans log add --plan <plan-id> --by claude --type question --for user "Can a plan be deleted?"
 claude-plans log add --plan <plan-id> --by user --type decision --resolves <entry-id> "Only an empty one."
+claude-plans log list --plan <plan-id> --state open --for user
 claude-plans log show --plan <plan-id> <entry-id>
 claude-plans log edit --plan <plan-id> <entry-id> --reviewed
 ```

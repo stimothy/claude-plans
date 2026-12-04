@@ -212,7 +212,7 @@ describe("a log command that cannot be done", () => {
     [["show", "--plan", missing], "Give <id>."],
     [["show", missing], "Give --plan <id>."],
     [["show", "--plan", missing, missing, "7"], '"7" is not an id.'],
-    [["list"], 'Unknown command "log list".'],
+    [["find"], 'Unknown command "log find".'],
   ]);
 });
 
