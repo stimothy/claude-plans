@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { entriesContract, linkKindSchema, type NewEntry } from "@claude-plans/domain";
+import { entriesContract, type EntryEdit, linkKindSchema, type NewEntry } from "@claude-plans/domain";
 
 import type { ServerApi } from "../api/server-api.ts";
 import { type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
@@ -11,7 +11,7 @@ import { Refusal } from "../install/refusal.ts";
 import { jsonLine } from "../output/printed.ts";
 import { requireId, resourceCommand, seeWith } from "../resources/resource-commands.ts";
 import type { Terminal } from "../terminal.ts";
-import { wholeEntry } from "./entry-lines.ts";
+import { entryLine, wholeEntry } from "./entry-lines.ts";
 import { batchOfEntries, newEntry } from "./new-entries.ts";
 
 const help = `Usage:
@@ -19,6 +19,7 @@ const help = `Usage:
       [--detail <text>] [--resolves|--replaces|--confirms|--overturns <id>]... <summary>
   claude-plans log add --plan <id> --batch
   claude-plans log show --plan <id> <id>...
+  claude-plans log edit --plan <id> <id> --replaced-by <id>|--reviewed
 Each also takes --json and --data-directory <path>.
 A type is decision, assumption, or question. Only a question takes --for.
 --batch reads one JSON object a line from standard input, with type, by, summary, and optionally for,
@@ -63,14 +64,17 @@ async function batch({ values, positionals }: Typed, terminal: Terminal): Promis
   return batchOfEntries(await terminal.readInput());
 }
 
-// The server names the line of a batch that it refuses, which means nothing to one entry that was typed.
-async function sendOne<Answer>(send: () => Promise<Answer>): Promise<Answer> {
+// Sends a call, and words a refusal of it as the command would.
+async function refusalSaid<Answer>(send: () => Promise<Answer>, said: (message: string) => string): Promise<Answer> {
   try {
     return await send();
   } catch (error) {
-    throw error instanceof Refusal ? new Refusal(error.message.replace(/^Line 1: /, "")) : error;
+    throw error instanceof Refusal ? new Refusal(said(error.message)) : error;
   }
 }
+
+// The server names the line of a batch that it refuses, which means nothing to one entry that was typed.
+const ofOneEntry = (message: string) => message.replace(/^Line 1: /, "");
 
 const linkOption = { type: "string", multiple: true } as const;
 
@@ -95,7 +99,10 @@ const addCommand = resourceCommand(
     const call = { method: add.method, path: pathFor(planId), body: { entries }, next: { 404: seePlans(typed) } };
     return async (api: ServerApi) => {
       const send = () => api.send(call, add.response);
-      const saved = (await (many ? send() : sendOne(send))).entries.map(({ number, id }) => ({ number, id }));
+      const saved = (await (many ? send() : refusalSaid(send, ofOneEntry))).entries.map(({ number, id }) => ({
+        number,
+        id,
+      }));
       return typed.values["json"] === true
         ? [jsonLine({ entries: saved })]
         : saved.map(({ number, id }) => `${String(number)} ${id}`);
@@ -117,11 +124,45 @@ const show = resourceCommand({ plan: { type: "string" } }, ["<id>..."], (typed) 
   };
 });
 
+// The mark that the options give: the newer entry that replaces this one, or that the user has reviewed it.
+function markOf({ values }: Typed): EntryEdit {
+  const newer = text(values["replaced-by"]);
+  const reviewed = values["reviewed"] === true;
+  if ((newer === undefined) === !reviewed) {
+    throw new UsageMistake("Give --replaced-by <id> or --reviewed, and only one of them.");
+  }
+  return newer === undefined ? { reviewed: true } : { replacedBy: entryId(newer) };
+}
+
+// The server names the request's own word, which the command spells as its option.
+const asOption = (message: string) => message.replace("replacedBy", "--replaced-by");
+
+const edit = resourceCommand(
+  { plan: { type: "string" }, "replaced-by": { type: "string" }, reviewed: { type: "boolean" } },
+  ["<id>"],
+  (typed) => {
+    const planId = planOf(typed);
+    const [given = ""] = typed.positionals;
+    const call = {
+      method: item.update.method,
+      path: item.pathFor(planId, entryId(given)),
+      body: markOf(typed),
+      next: { 404: "Check the ids of the plan and of the entry." },
+    };
+    return async (api) => {
+      const entry = await refusalSaid(() => api.send(call, item.update.response), asOption);
+      const { id, number } = entry;
+      return [typed.values["json"] === true ? jsonLine({ number, id }) : entryLine(entry, entry.links)];
+    };
+  },
+);
+
 /** The commands that start with `log`. */
 export const logCommands: CommandGroup = {
   help,
   commands: new Map([
     ["add", addCommand],
     ["show", show],
+    ["edit", edit],
   ]),
 };

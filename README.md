@@ -106,11 +106,13 @@ Claude, and gets a number in its plan and an id:
 claude-plans log add --plan <plan-id> --by claude --type question --for user "Can a plan be deleted?"
 claude-plans log add --plan <plan-id> --by user --type decision --resolves <entry-id> "Only an empty one."
 claude-plans log show --plan <plan-id> <entry-id>
+claude-plans log edit --plan <plan-id> <entry-id> --reviewed
 ```
 
 `add` prints each new entry's number and id. A newer entry can link to older ones of its plan: it `--resolves` a
 question, `--confirms` or `--overturns` an assumption, or `--replaces` any entry. `show` prints whole entries, with
-their detail and links. Nothing deletes an entry or changes its wording.
+their detail and links. Nothing deletes an entry or changes its wording. `edit` only marks one: `--reviewed` for an
+assumption that you leave as it is, or `--replaced-by <entry-id>` when a newer entry takes its place.
 
 `log add --plan <plan-id> --batch` adds several entries at once, all or none, from a JSON object on each line of
 standard input. A link there is a list, of entry ids and of the numbers of earlier lines:
