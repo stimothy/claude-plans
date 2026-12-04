@@ -11,22 +11,24 @@ import { Refusal } from "../install/refusal.ts";
 import { jsonLine } from "../output/printed.ts";
 import { requireId, resourceCommand, seeWith } from "../resources/resource-commands.ts";
 import type { Terminal } from "../terminal.ts";
-import { entryLine, wholeEntry } from "./entry-lines.ts";
+import { entryLine, listedLines, wholeEntry } from "./entry-lines.ts";
+import { listQuery, listQueryOptions } from "./list-query.ts";
 import { batchOfEntries, newEntry } from "./new-entries.ts";
 
-const help = `Usage:
-  claude-plans log add --plan <id> --by <user|claude> --type <type> [--for <user|claude>]
-      [--detail <text>] [--resolves|--replaces|--confirms|--overturns <id>]... <summary>
-  claude-plans log add --plan <id> --batch
-  claude-plans log show --plan <id> <id>...
-  claude-plans log edit --plan <id> <id> --replaced-by <id>|--reviewed
-Each also takes --json and --data-directory <path>.
-A type is decision, assumption, or question. Only a question takes --for.
---batch reads one JSON object a line from standard input, with type, by, summary, and optionally for,
-detail, resolves, replaces, confirms, and overturns. The last four are lists of entry ids and of the
-numbers of earlier lines.`;
+const help = `Usage, each with --plan <id>:
+  claude-plans log add --by <who> --type <type> [--for <who>] [--detail <text>]
+      [--resolves|--replaces|--confirms|--overturns <id>]... <summary>
+  claude-plans log add --batch
+  claude-plans log list [--type|--state|--by|--for|--text|--since|--after|--limit <value>]
+  claude-plans log show <id>...
+  claude-plans log edit <id> --replaced-by <id>|--reviewed
+Also --json, --data-directory <path>. <who> is user or claude.
+<type>: decision|assumption|question.
+--state: open|standing|answered|confirmed|overturned|replaced.
+--batch reads JSON lines: type, by, summary, for, detail, and lists of ids or earlier line
+numbers: resolves, replaces, confirms, overturns.`;
 
-const { pathFor, add, item } = entriesContract;
+const { pathFor, add, list: listing, item } = entriesContract;
 
 const seePlans = (typed: Typed) => seeWith("plans", "plan list --every-project --all", typed);
 const entryId = (given: string) => requireId(given, "An entry's id is printed when it is added.");
@@ -110,6 +112,15 @@ const addCommand = resourceCommand(
   },
 );
 
+const list = resourceCommand({ plan: { type: "string" }, ...listQueryOptions }, [], (typed) => {
+  const path = `${pathFor(planOf(typed))}?${listQuery(typed)}`;
+  const call = { method: listing.method, path, next: { 404: seePlans(typed) } };
+  return async (api) => {
+    const found = await api.send(call, listing.response);
+    return typed.values["json"] === true ? [jsonLine(found)] : listedLines(found);
+  };
+});
+
 const show = resourceCommand({ plan: { type: "string" } }, ["<id>..."], (typed) => {
   const planId = planOf(typed);
   const calls = typed.positionals.map((given) => {
@@ -162,6 +173,7 @@ export const logCommands: CommandGroup = {
   help,
   commands: new Map([
     ["add", addCommand],
+    ["list", list],
     ["show", show],
     ["edit", edit],
   ]),

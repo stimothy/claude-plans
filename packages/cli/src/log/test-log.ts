@@ -3,10 +3,26 @@
  *
  * @packageDocumentation
  */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
 import { entriesContract } from "@claude-plans/domain";
-import { beforeEach } from "vitest";
+import { beforeEach, expect } from "vitest";
 
 import { useStudio } from "../resources/test-studio.ts";
+
+/** A well-formed id that nothing has. */
+export const missing = "00000000-0000-4000-8000-000000000000";
+
+/** A detail with characters that could act on a terminal, which no printed line may hold as they are. */
+export const unsafeDetail = "a\u009Bb\u2028c";
+
+/** Expects a line of JSON that holds that detail to hold none of its characters as they are. */
+export function expectInert(line: string): void {
+  expect(line).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}]/u);
+  expect(JSON.parse(line)).toMatchObject({ entries: [{ detail: unsafeDetail }] });
+}
 
 /** Gives each test a plan whose log is empty, which `current` names. */
 export function useLog() {
@@ -32,5 +48,26 @@ export function useLog() {
 
   const asked = () => added("--by", "claude", "--type", "question", "--for", "user", "Can a plan be deleted?");
 
-  return { ...studio, current, logged, added, asked };
+  // All that the command has written to the studio's own logs.
+  function commandLogs(): string {
+    const logs = join(studio.dataDirectory, "logs");
+    const files = existsSync(logs) ? readdirSync(logs).filter((name) => name.startsWith("cli")) : [];
+    return files.map((name) => readFileSync(join(logs, name), "utf8")).join("");
+  }
+
+  // Runs an action while the server cannot read the log, because an entry's id is not one. Every test starts by
+  // reading all plans, so the entry is made whole again.
+  async function whileUnreadable<Result>(id: string, action: () => Promise<Result>): Promise<Result> {
+    const database = new DatabaseSync(join(studio.dataDirectory, "database.sqlite"));
+    const rename = database.prepare("UPDATE entry SET id = ? WHERE id = ?");
+    rename.run("broken", id);
+    try {
+      return await action();
+    } finally {
+      rename.run(id, "broken");
+      database.close();
+    }
+  }
+
+  return { ...studio, current, logged, added, asked, commandLogs, whileUnreadable };
 }

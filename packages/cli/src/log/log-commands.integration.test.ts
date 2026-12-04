@@ -1,15 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { itKeepsHelpShort } from "../resources/test-studio.ts";
-import { useLog } from "./test-log.ts";
+import { missing, useLog } from "./test-log.ts";
 
-const missing = "00000000-0000-4000-8000-000000000000";
-
-const { dataDirectory, run, runWith, printed, current, logged, added, asked, itRefusesMistakes } = useLog();
+const { dataDirectory, run, runWith, printed, current, logged, added, asked, commandLogs, itRefusesMistakes } =
+  useLog();
 
 const batch = (input: string, ...more: string[]) =>
   runWith(input, "log", "add", "--plan", current.plan, "--batch", ...more);
@@ -17,13 +15,6 @@ const batch = (input: string, ...more: string[]) =>
 const jsonLines = (...entries: object[]) => entries.map((entry) => `${JSON.stringify(entry)}\n`).join("");
 
 const decided = { type: "decision", by: "user", summary: "Only an empty one." };
-
-// All that the command has written to the studio's own logs.
-function commandLogs(): string {
-  const logs = join(dataDirectory, "logs");
-  const files = existsSync(logs) ? readdirSync(logs).filter((name) => name.startsWith("cli")) : [];
-  return files.map((name) => readFileSync(join(logs, name), "utf8")).join("");
-}
 
 describe("log add", () => {
   it("adds one entry, and prints its number and id only", async () => {
@@ -212,7 +203,7 @@ describe("a log command that cannot be done", () => {
     [["show", "--plan", missing], "Give <id>."],
     [["show", missing], "Give --plan <id>."],
     [["show", "--plan", missing, missing, "7"], '"7" is not an id.'],
-    [["list"], 'Unknown command "log list".'],
+    [["find"], 'Unknown command "log find".'],
   ]);
 });
 
