@@ -6,7 +6,7 @@
 import { z } from "zod";
 
 import { idSchema, metadataShape } from "../planning/fields.ts";
-import type { Entry, EntryType } from "./entry.ts";
+import { type Entry, entrySchema, type EntryType } from "./entry.ts";
 
 /** Checks a link's kind. */
 export const linkKindSchema = z.enum(["resolves", "replaces", "confirms", "overturns"]);
@@ -26,6 +26,14 @@ export const linkSchema = z.object({
 
 /** A link from a newer entry to an older one. */
 export type Link = z.infer<typeof linkSchema>;
+
+const { number } = entrySchema.shape;
+
+/** Checks a link as it is read: with the numbers of its entries, which people know them by. */
+export const readLinkSchema = linkSchema.extend({ fromNumber: number, toNumber: number });
+
+/** A link with the numbers of the entries that it joins. */
+export type ReadLink = z.infer<typeof readLinkSchema>;
 
 type LinkedEntry = Pick<Entry, "planId" | "number" | "type">;
 

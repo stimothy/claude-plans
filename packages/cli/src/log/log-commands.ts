@@ -1,0 +1,127 @@
+/**
+ * The log commands, which keep a plan's log through the server's API.
+ *
+ * @packageDocumentation
+ */
+import { entriesContract, linkKindSchema, type NewEntry } from "@claude-plans/domain";
+
+import type { ServerApi } from "../api/server-api.ts";
+import { type CommandGroup, text, type Typed, UsageMistake } from "../command.ts";
+import { Refusal } from "../install/refusal.ts";
+import { jsonLine } from "../output/printed.ts";
+import { requireId, resourceCommand, seeWith } from "../resources/resource-commands.ts";
+import type { Terminal } from "../terminal.ts";
+import { wholeEntry } from "./entry-lines.ts";
+import { batchOfEntries, newEntry } from "./new-entries.ts";
+
+const help = `Usage:
+  claude-plans log add --plan <id> --by <user|claude> --type <type> [--for <user|claude>]
+      [--detail <text>] [--resolves|--replaces|--confirms|--overturns <id>]... <summary>
+  claude-plans log add --plan <id> --batch
+  claude-plans log show --plan <id> <id>...
+Each also takes --json and --data-directory <path>.
+A type is decision, assumption, or question. Only a question takes --for.
+--batch reads one JSON object a line from standard input, with type, by, summary, and optionally for,
+detail, resolves, replaces, confirms, and overturns. The last four are lists of entry ids and of the
+numbers of earlier lines.`;
+
+const { pathFor, add, item } = entriesContract;
+
+const seePlans = (typed: Typed) => seeWith("plans", "plan list --every-project --all", typed);
+const entryId = (given: string) => requireId(given, "An entry's id is printed when it is added.");
+
+function planOf(typed: Typed): string {
+  const given = text(typed.values["plan"]);
+  if (given === undefined) {
+    throw new UsageMistake("Give --plan <id>.");
+  }
+  return requireId(given, seePlans(typed));
+}
+
+const fields = ["by", "type", "for", "detail"] as const;
+const links = linkKindSchema.options;
+
+// The one entry that the options and the summary describe.
+function oneEntry({ values, positionals: [summary] }: Typed): NewEntry {
+  if (summary === undefined) {
+    throw new UsageMistake("Give <summary>, or --batch.");
+  }
+  const named = links.flatMap((kind) => {
+    const given = values[kind];
+    return Array.isArray(given) ? [[kind, given.map((id) => entryId(String(id)))] as const] : [];
+  });
+  const given = fields.flatMap((field) => (values[field] === undefined ? [] : [[field, values[field]] as const]));
+  return newEntry(Object.fromEntries([["summary", summary], ...given, ...named]), (field) =>
+    field === undefined || field === "summary" ? "<summary>" : `--${field}`,
+  );
+}
+
+async function batch({ values, positionals }: Typed, terminal: Terminal): Promise<NewEntry[]> {
+  if (positionals.length > 0 || [...fields, ...links].some((option) => values[option] !== undefined)) {
+    throw new UsageMistake("--batch takes its entries from standard input only.");
+  }
+  return batchOfEntries(await terminal.readInput());
+}
+
+// The server names the line of a batch that it refuses, which means nothing to one entry that was typed.
+async function sendOne<Answer>(send: () => Promise<Answer>): Promise<Answer> {
+  try {
+    return await send();
+  } catch (error) {
+    throw error instanceof Refusal ? new Refusal(error.message.replace(/^Line 1: /, "")) : error;
+  }
+}
+
+const linkOption = { type: "string", multiple: true } as const;
+
+const addCommand = resourceCommand(
+  {
+    plan: { type: "string" },
+    batch: { type: "boolean" },
+    by: { type: "string" },
+    type: { type: "string" },
+    for: { type: "string" },
+    detail: { type: "string" },
+    resolves: linkOption,
+    replaces: linkOption,
+    confirms: linkOption,
+    overturns: linkOption,
+  },
+  ["[<summary>]"],
+  async (typed, terminal) => {
+    const planId = planOf(typed);
+    const many = typed.values["batch"] === true;
+    const entries = many ? await batch(typed, terminal) : [oneEntry(typed)];
+    const call = { method: add.method, path: pathFor(planId), body: { entries }, next: { 404: seePlans(typed) } };
+    return async (api: ServerApi) => {
+      const send = () => api.send(call, add.response);
+      const saved = (await (many ? send() : sendOne(send))).entries.map(({ number, id }) => ({ number, id }));
+      return typed.values["json"] === true
+        ? [jsonLine({ entries: saved })]
+        : saved.map(({ number, id }) => `${String(number)} ${id}`);
+    };
+  },
+);
+
+const show = resourceCommand({ plan: { type: "string" } }, ["<id>..."], (typed) => {
+  const planId = planOf(typed);
+  const calls = typed.positionals.map((given) => {
+    const id = entryId(given);
+    // Which of several was not found is said, since the server's words do not name it.
+    const next = { 404: `Check the ids of the plan and of entry ${id}.` };
+    return { method: item.read.method, path: item.pathFor(planId, id), next };
+  });
+  return async (api) => {
+    const entries = await Promise.all(calls.map((call) => api.send(call, item.read.response)));
+    return typed.values["json"] === true ? [jsonLine({ entries })] : entries.flatMap(wholeEntry);
+  };
+});
+
+/** The commands that start with `log`. */
+export const logCommands: CommandGroup = {
+  help,
+  commands: new Map([
+    ["add", addCommand],
+    ["show", show],
+  ]),
+};

@@ -16,6 +16,7 @@ import { stopServer } from "./commands/stop.ts";
 import { errorMessage } from "./error-message.ts";
 import { requireCurrentBuild } from "./install/outdated-build.ts";
 import { Refusal } from "./install/refusal.ts";
+import { logCommands } from "./log/log-commands.ts";
 import { printable } from "./output/printed.ts";
 import { planCommands } from "./plans/plan-commands.ts";
 import { projectCommands } from "./projects/project-commands.ts";
@@ -29,8 +30,7 @@ const usage = `Usage:
   claude-plans start [--data-directory <path>] [--detached] [--port <number>] [--log-level <level>]
   claude-plans stop [--data-directory <path>]
   claude-plans health [--data-directory <path>] [--json]
-  claude-plans project <command>   Keeps projects. See claude-plans help project.
-  claude-plans plan <command>      Keeps plans. See claude-plans help plan.
+  claude-plans project|plan|log <command>   See claude-plans help project, plan, or log.
 
 An installed command uses the data directory that it was installed in unless another is given. The repository's
 own copy, run with npm run claude-plans, always needs one, and never takes the real one. The first install of the
@@ -71,6 +71,7 @@ const commands = new Map<string, Command>([
 const groups = new Map<string, CommandGroup>([
   ["project", projectCommands],
   ["plan", planCommands],
+  ["log", logCommands],
 ]);
 
 interface Invocation {
@@ -86,9 +87,9 @@ interface Invocation {
 function requireArguments({ takes = [] }: Command, given: readonly string[]): void {
   const absent = takes[given.length];
   if (absent !== undefined && !absent.startsWith("[")) {
-    throw new UsageMistake(`Give ${absent}.`);
+    throw new UsageMistake(`Give ${absent.replace("...", "")}.`);
   }
-  const extra = given[takes.length];
+  const extra = takes.at(-1)?.endsWith("...") === true ? undefined : given[takes.length];
   if (extra !== undefined) {
     throw new UsageMistake(`Unexpected argument "${printable(extra)}".`);
   }

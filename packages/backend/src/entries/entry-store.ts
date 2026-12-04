@@ -12,14 +12,14 @@ import {
   entryStates,
   type EntryWithLinks,
   idSchema,
-  type Link,
   type LinkKind,
   linkProblem,
-  linkSchema,
   type NewEntry,
   type NewLink,
   type ReadEntry,
   readEntrySchema,
+  type ReadLink,
+  readLinkSchema,
 } from "@claude-plans/domain";
 
 import { findPlan } from "../plans/plan-store.ts";
@@ -45,7 +45,7 @@ const select = `
 
 const selectLinks = `
   SELECT entry_link.id, entry_link.created_at AS createdAt, entry_link.updated_at AS updatedAt, kind,
-  from_entry_id AS fromEntryId, to_entry_id AS toEntryId
+  from_entry_id AS fromEntryId, to_entry_id AS toEntryId, source.number AS fromNumber, target.number AS toNumber
   FROM entry_link
   JOIN entry AS source ON source.id = from_entry_id
   JOIN entry AS target ON target.id = to_entry_id
@@ -177,13 +177,13 @@ export function addEntries(database: DatabaseSync, planId: string, batch: readon
 }
 
 /** A plan's whole log: its entries in the order of their numbers, with their states, and the links between them. */
-export function readLog(database: DatabaseSync, planId: string): { entries: ReadEntry[]; links: Link[] } {
+export function readLog(database: DatabaseSync, planId: string): { entries: ReadEntry[]; links: ReadLink[] } {
   const plan = findPlan(database, planId);
   const entries = database.prepare(`${select} WHERE plan_id = ? ORDER BY number`).all(plan.id).map(toEntry);
   const links = database
     .prepare(selectLinks)
     .all(plan.id)
-    .map((row) => linkSchema.parse(row));
+    .map((row) => readLinkSchema.parse(row));
   const states = entryStates(entries, links);
   // Checking them also shows the compiler that every entry has its state.
   const read = entries.map((entry) => readEntrySchema.parse({ ...entry, ...states.get(entry.id) }));

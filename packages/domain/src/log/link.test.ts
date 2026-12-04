@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type EntryType, linkKindSchema, linkProblem, linkSchema } from "../index.ts";
+import { type EntryType, linkKindSchema, linkProblem, linkSchema, readLinkSchema } from "../index.ts";
 
 const entry = (type: EntryType, number: number, planId = "plan") => ({ type, number, planId });
 const types: readonly EntryType[] = ["decision", "assumption", "question"];
@@ -60,5 +60,14 @@ describe("a link", () => {
 
   it("stays within one plan", () => {
     expect(linkProblem("replaces", entry("decision", 2), entry("decision", 1, "other"))).toMatch(/same plan/);
+  });
+});
+
+describe("a link as it is read", () => {
+  it("has the numbers of the entries that it joins", () => {
+    const read = { ...stored, fromNumber: 2, toNumber: 1 };
+
+    expect(readLinkSchema.parse(read)).toEqual(read);
+    expect(readLinkSchema.safeParse(stored).success).toBe(false);
   });
 });

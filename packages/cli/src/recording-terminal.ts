@@ -16,8 +16,13 @@ export interface RecordingTerminal extends Terminal {
 }
 
 /** Runs what was typed as a copy of the command would, and returns its exit code and what it printed. */
-export async function runRecorded(surroundings: Surroundings, given: readonly string[]) {
-  const terminal = recordingTerminal();
+export async function runRecorded(
+  surroundings: Surroundings,
+  given: readonly string[],
+  input: string | Uint8Array = "",
+) {
+  const bytes = typeof input === "string" ? Buffer.from(input) : input;
+  const terminal = { ...recordingTerminal(), readInput: () => Promise.resolve(bytes) };
   const code = await runCommandLine(given, terminal, surroundings);
   return { code, output: terminal.output.join("\n"), errors: terminal.errors.join("\n") };
 }
@@ -32,6 +37,7 @@ export function recordingTerminal(passesSignalsOn = true): RecordingTerminal {
     errors,
     print: (line) => void output.push(line),
     printError: (line) => void errors.push(line),
+    readInput: () => Promise.resolve(new Uint8Array()),
     passesSignalsOn,
     onSignal: (listener) => {
       listeners.add(listener);

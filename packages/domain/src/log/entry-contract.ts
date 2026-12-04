@@ -8,7 +8,7 @@ import { z } from "zod";
 import { idSchema } from "../planning/fields.ts";
 import { detailSchema, entrySchema, entryTypeSchema, personSchema, summarySchema } from "./entry.ts";
 import { entryStateSchema, entryStatusSchema } from "./entry-state.ts";
-import { linkKindSchema, linkSchema } from "./link.ts";
+import { linkKindSchema, readLinkSchema } from "./link.ts";
 
 // A saved entry is named by its id, and an earlier entry of the same batch by its line, counted from 1.
 const targetSchema = z.union([z.strictObject({ entryId: idSchema }), z.strictObject({ line: z.int().positive() })], {
@@ -54,7 +54,7 @@ const entryEditSchema = z.union(
 export type EntryEdit = z.infer<typeof entryEditSchema>;
 
 // One entry, with the links from it and to it.
-const entryWithLinksSchema = readEntrySchema.safeExtend({ links: z.array(linkSchema) });
+const entryWithLinksSchema = readEntrySchema.safeExtend({ links: z.array(readLinkSchema) });
 
 /** An entry as it is read by itself, with the links from it and to it. */
 export type EntryWithLinks = z.infer<typeof entryWithLinksSchema>;
@@ -97,7 +97,7 @@ export type EntryListQuery = z.output<typeof listQuerySchema>;
 // A part of a plan's log, with the links from and to its entries.
 const entryListSchema = z.object({
   entries: z.array(readEntrySchema),
-  links: z.array(linkSchema),
+  links: z.array(readLinkSchema),
   /**
    * The log's latest change number, to ask later what changed since. It is null unless the list holds everything
    * that matches, so that nobody takes the number before reading all that it covers.

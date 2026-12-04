@@ -8,7 +8,7 @@ description: "How the application's packages, data, server, command, and web pag
 claude-plans is a planning studio for plans made with Claude, which runs on the user's own computer. It is the
 base that planning will be built on. It is a server, a web page that says hello and offers color settings, and
 the `claude-plans` command, which installs, starts, checks, and stops the server, and keeps projects and plans
-through it. Nothing writes a plan's content yet but the API.
+through it. The command also adds the entries of a plan's log and shows them.
 [Development and repository](0002-development-and-repository.md) describes how the repository around the
 application works.
 
@@ -166,7 +166,8 @@ summary or detail, and all that is given must match. It holds 50 entries unless 
 edited, or ended after that change number, in the order of the changes. It gives the log's latest change number
 only when it holds everything that matches. A list of changes that is also narrowed does not say which entries
 stopped matching. `/api/plans/{id}/entries/{entryId}` reads one entry with the links from it and to it. Each entry
-is given with its state and the entry that ended it. A refused batch says which line is wrong, counted from 1.
+is given with its state and the entry that ended it, and each link with the numbers of the entries that it joins.
+A refused batch says which line is wrong, counted from 1.
 `PATCH` on an entry gives it one mark: the newer entry that replaces it, or that the user has reviewed an
 assumption that still stands. A mark that the entry already has changes nothing, and a mark is not taken back.
 Nothing changes an entry's wording or deletes an entry.
@@ -257,6 +258,13 @@ caller did not name it. `list` narrows to that project, but where there is none 
 repository with no main checkout, or in one that no project has, it lists every plan and says so first. It is
 refused where Git cannot answer or several projects match. A line of the list has the plan's state, and its
 counts of open questions and of assumptions not marked reviewed when they are above zero.
+
+`log add` and `log show` keep a plan's entries, and every call names the plan. `add` takes one entry from its
+options, or with `--batch` a JSON object from each line of standard input, in the same words as the options, so that
+long text needs no shell quoting. The command checks each entry before it sends any, in those words, and a mistake
+names the line without quoting it, since errors can be logged and entry text must not be. An entry is shown as one
+line, then its detail, indented, then a line for each link. A state that another entry ended, and each link, carry
+that entry's number beside its id.
 
 ## Install
 

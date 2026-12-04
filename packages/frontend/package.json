@@ -1,6 +1,6 @@
 {
   "name": "@claude-plans/frontend",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "description": "The claude-plans web page.",
   "license": "MIT",
