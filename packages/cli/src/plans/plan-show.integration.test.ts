@@ -1,9 +1,9 @@
 import { digestContract, entriesContract } from "@claude-plans/domain";
 import { describe, expect, it } from "vitest";
 
-import { expectNoPlan, missing, useLog } from "../log/test-log.ts";
+import { expectInert, expectNoPlan, missing, unsafeDetail, useLog } from "../log/test-log.ts";
 
-const { run, ask, printed, current, added, asked, itRefusesMistakes } = useLog();
+const { dataDirectory, run, runWith, ask, printed, current, added, asked, itRefusesMistakes } = useLog();
 
 const show = (...given: string[]) => printed("plan", "show", current.plan, ...given);
 
@@ -31,6 +31,12 @@ async function addLog() {
   return { questions, assumptions, decision, overturning };
 }
 
+// The line that says how to read the rest of one part of a digest.
+function more(type: string, state: string, after: number): string {
+  const command = `claude-plans log list --plan ${current.plan} --type ${type} --state ${state}`;
+  return `More: ${command} --after ${String(after)} --data-directory "${dataDirectory}"`;
+}
+
 const digest = async () => digestContract.response.parse((await ask(digestContract.pathFor(current.plan))).body);
 
 describe("plan show", () => {
@@ -54,6 +60,23 @@ describe("plan show", () => {
     ]);
   });
 
+  it("gives each count under its own name", async () => {
+    const entry = (type: string, count: number, answerBy?: string) =>
+      Array.from({ length: count }, () => JSON.stringify({ type, by: "user", for: answerBy, summary: "A" }));
+    const lines = [
+      ...entry("question", 1, "user"),
+      ...entry("question", 2, "claude"),
+      ...entry("assumption", 3),
+      ...entry("decision", 5),
+    ];
+    await runWith(lines.join("\n"), "log", "add", "--plan", current.plan, "--batch");
+    await ask(entriesContract.item.pathFor(current.plan, await assumed("Kept")), "PATCH", { reviewed: true });
+
+    const [counts] = await show();
+
+    expect(counts).toBe("open-for-user:1 open-for-claude:2 unreviewed:3 assumptions:4 decisions:5");
+  });
+
   it("limits each part, and says how to read the rest of it", async () => {
     const { questions, assumptions } = await addLog();
 
@@ -61,17 +84,19 @@ describe("plan show", () => {
 
     expect(lines.slice(1, -1)).toEqual([
       questions[0],
-      `More: log list --plan ${current.plan} --type question --state open --after 1`,
+      more("question", "open", 1),
       assumptions[0],
-      `More: log list --plan ${current.plan} --type assumption --state standing --after 5`,
+      more("assumption", "standing", 5),
     ]);
   });
 
   it("names a rest that log list then gives", async () => {
     const { assumptions } = await addLog();
-    const more = (await show("--limit", "1")).at(-2) ?? "";
+    const line = (await show("--limit", "1")).at(-2) ?? "";
+    // The helper that runs it gives the data directory, which the line ends with.
+    const [command = ""] = line.replace("More: claude-plans ", "").split(" --data-directory ");
 
-    const rest = await printed(...more.replace("More: ", "").split(" "));
+    const rest = await printed(...command.split(" "));
 
     expect(rest).toEqual([assumptions[1]]);
   });
@@ -82,6 +107,14 @@ describe("plan show", () => {
     const [line = ""] = await show("--json");
 
     expect(JSON.parse(line)).toEqual(await digest());
+  });
+
+  it("gives JSON with no character that could act on a terminal", async () => {
+    await added("--by", "claude", "--type", "assumption", "--detail", unsafeDetail, "A");
+
+    const [line = ""] = await show("--json");
+
+    expectInert(line, { assumptions: { entries: [{ detail: unsafeDetail }] } });
   });
 
   it("stays within its limit", async () => {

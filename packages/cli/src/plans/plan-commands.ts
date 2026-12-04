@@ -20,10 +20,11 @@ import {
   requireChange,
   requireId,
   resourceCommand,
+  sameDirectory,
   seeWith,
   written,
 } from "../resources/resource-commands.ts";
-import { digestLines } from "./digest-lines.ts";
+import { attentionCounts, digestLines } from "./digest-lines.ts";
 
 const help = `Usage:
   claude-plans plan add <name> --title <text> [--project <id>]...
@@ -101,11 +102,7 @@ const edit = resourceCommand(
 
 // The counts that ask for someone's attention are given when there is something to attend to.
 function line({ shortName, id, state: reached, counts, title }: Plan): string {
-  const attention = Object.entries({
-    "open-for-user": counts.openForUser,
-    "open-for-claude": counts.openForClaude,
-    unreviewed: counts.unreviewedAssumptions,
-  })
+  const attention = Object.entries(attentionCounts(counts))
     .filter(([, count]) => count > 0)
     .map(([name, count]) => ` ${name}:${String(count)}`);
   return `${shortName} ${id} ${reached}${attention.join("")} ${printable(title)}`;
@@ -178,13 +175,12 @@ function digestQuery({ values }: Typed): string {
 
 // What a session needs to carry on with a plan. The plan is always named, never guessed from the repository.
 const show = resourceCommand({ limit: { type: "string" } }, ["<id>"], (typed) => {
-  const see = seePlans(typed);
-  const planId = requireId(typed.positionals[0] ?? "", see);
-  const path = `${digestContract.pathFor(planId)}${digestQuery(typed)}`;
-  const call = { method: digestContract.method, path, next: { 404: see } };
+  const planId = typed.positionals[0] ?? "";
+  const about = aboutOne(digestContract, digestContract.method, seePlans(typed), planId);
+  const call = { ...about, path: `${about.path}${digestQuery(typed)}` };
   return async (api) => {
     const digest = await api.send(call, digestContract.response);
-    return typed.values["json"] === true ? [jsonLine(digest)] : digestLines(planId, digest);
+    return typed.values["json"] === true ? [jsonLine(digest)] : digestLines(planId, digest, sameDirectory(typed));
   };
 });
 

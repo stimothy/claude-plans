@@ -19,9 +19,9 @@ export const missing = "00000000-0000-4000-8000-000000000000";
 export const unsafeDetail = "a\u009Bb\u2028c";
 
 /** Expects a line of JSON that holds that detail to hold none of its characters as they are. */
-export function expectInert(line: string): void {
+export function expectInert(line: string, holding: object = { entries: [{ detail: unsafeDetail }] }): void {
   expect(line).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}]/u);
-  expect(JSON.parse(line)).toMatchObject({ entries: [{ detail: unsafeDetail }] });
+  expect(JSON.parse(line)).toMatchObject(holding);
 }
 
 /** Expects a command to have said that no plan has the id, and how to see the plans. */
