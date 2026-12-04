@@ -77,6 +77,7 @@ describe("log edit", () => {
   const one = "Give --replaced-by <id> or --reviewed, and only one of them.";
   itRefusesMistakes("log", [
     [["edit", "--plan", missing, missing], one],
+    [["edit", "--plan", missing, missing, missing, "--reviewed"], "Unexpected argument"],
     [["edit", "--plan", missing, missing, "--reviewed", "--replaced-by", missing], one],
     [["edit", "--plan", missing, "7", "--reviewed"], '"7" is not an id.'],
     [["edit", "--plan", missing, missing, "--replaced-by", "7"], '"7" is not an id.'],

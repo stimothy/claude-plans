@@ -219,10 +219,14 @@ describe("a log command that cannot be done", () => {
 describe("the length of what is printed", () => {
   it("stays within each command's limit", async () => {
     const [line = ""] = await printed("log", "add", "--plan", current.plan, "--by", "user", "--type", "decision", "A");
-    const shown = await printed("log", "show", "--plan", current.plan, line.split(" ")[1] ?? "");
+    const id = line.split(" ")[1] ?? "";
+    const shown = await printed("log", "show", "--plan", current.plan, id);
+    const replacement = await added("--by", "user", "--type", "decision", "B");
+    const marked = await printed("log", "edit", "--plan", current.plan, id, "--replaced-by", replacement);
 
     expect(line.length).toBeLessThanOrEqual(45);
     expect(shown.join("\n").length).toBeLessThanOrEqual(80);
+    expect(marked.join("\n").length).toBeLessThanOrEqual(80);
   });
 
   itKeepsHelpShort("log");
