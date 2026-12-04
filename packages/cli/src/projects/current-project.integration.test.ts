@@ -12,6 +12,12 @@ const checkout = join(root, "checkout");
 const inside = join(checkout, "src");
 const worktree = join(root, "worktree");
 const plain = join(root, "plain");
+// A bare repository kept as .git, with a worktree beside it, and a worktree of one that is not kept so.
+const layout = join(root, "layout");
+const layoutWorktree = join(layout, "main");
+const bare = join(root, "bare.git");
+const bareWorktree = join(root, "bare-worktree");
+const link = join(checkout, "link");
 
 beforeAll(() => {
   mkdirSync(inside, { recursive: true });
@@ -19,6 +25,12 @@ beforeAll(() => {
   runGit(checkout, ["init", "--initial-branch=master"]);
   commitAll(checkout);
   runGit(checkout, ["worktree", "add", "--detach", worktree]);
+  runGit(root, ["clone", "--bare", checkout, join(layout, ".git")]);
+  runGit(join(layout, ".git"), ["worktree", "add", "--detach", layoutWorktree]);
+  runGit(root, ["clone", "--bare", checkout, bare]);
+  runGit(bare, ["worktree", "add", "--detach", bareWorktree]);
+  symlinkSync(plain, link, "junction");
+  writeFileSync(join(checkout, "file"), "");
 });
 
 afterEach(() => {
@@ -59,10 +71,15 @@ describe("the repository path that is given", () => {
     expect(JSON.parse(result.output)).toEqual({ id, shortName: "studio", repositoryPath: checkout });
   });
 
-  it("is saved as given outside Git", async () => {
-    const { rest } = await add("studio", "--repository", plain);
+  it.each([
+    ["outside Git", plain, plain],
+    ["through a link in a checkout that leads outside Git", link, plain],
+    ["for a worktree of a repository that has no main checkout", bareWorktree, bareWorktree],
+    ["for the folder that holds a bare repository and its worktrees", layout, layout],
+  ])("is saved as given %s", async (_, given, saved) => {
+    const { rest } = await add("studio", "--repository", given);
 
-    expect(rest).toEqual([`repository: ${plain}`]);
+    expect(rest).toEqual([`repository: ${saved}`]);
   });
 
   it("is refused where Git cannot say which main checkout holds it", async () => {
@@ -85,11 +102,15 @@ describe("the repository path that is given", () => {
     expect(await lines("delete", id)).toEqual([`studio ${id}`]);
   });
 
-  it("is still refused when there is no such directory", async () => {
-    const result = await project("add", "studio", "--title", "A", "--repository", join(root, "absent"));
+  it.each([
+    ["there is no such directory", join(root, "absent")],
+    ["a checkout has no such directory", join(checkout, "absent")],
+    ["it is a file", join(checkout, "file")],
+  ])("is left to the server to refuse when %s", async (_, given) => {
+    const result = await project("add", "studio", "--title", "A", "--repository", given);
 
     expect(result.code).toBe(1);
-    expect(result.errors).toMatch(/directory/);
+    expect(result.errors).toBe("A repository path must be the full path of a directory on this computer.");
   });
 });
 
@@ -189,12 +210,16 @@ describe("project show without an id", () => {
     expect(errors).toMatch(/not a git repository/i);
   });
 
-  it("says so for a worktree of a repository that has no main checkout", async () => {
-    const bare = join(root, "bare.git");
-    const only = join(root, "bare-worktree");
-    runGit(root, ["clone", "--bare", checkout, bare]);
-    runGit(bare, ["worktree", "add", "--detach", only]);
+  it("finds the folder that holds a bare repository, from its worktree", async () => {
+    const { id } = await add("studio", "--repository", layout);
+    from(layoutWorktree);
 
-    expect(await refusedFrom(only)).toContain("This repository has no main checkout.");
+    expect(await shown()).toBe(`studio ${id}`);
+  });
+
+  it("says so for a worktree of a repository that has no main checkout", async () => {
+    expect(await refusedFrom(bareWorktree)).toBe(
+      "Cannot find the repository of this directory. Give <id> or --project <id>.\nThis repository has no main checkout.",
+    );
   });
 });

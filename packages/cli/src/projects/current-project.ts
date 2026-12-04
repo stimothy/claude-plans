@@ -3,8 +3,8 @@
  *
  * @packageDocumentation
  */
-import { existsSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { statSync } from "node:fs";
+import { basename, dirname } from "node:path";
 
 import { type Project, projectsContract } from "@claude-plans/domain";
 
@@ -29,25 +29,25 @@ function said(error: unknown): string {
   return printable(line);
 }
 
-// Whether a directory or one above it holds what makes Git take it for a checkout.
-function looksLikeGit(directory: string): boolean {
-  const above = dirname(directory);
-  return existsSync(join(directory, ".git")) || (above !== directory && looksLikeGit(above));
-}
+// What Git says where there is no checkout to find, as opposed to being unable to tell.
+const noCheckout = /not a git repository \(or any|must be run in a work tree/;
 
 /**
  * Returns the path to save for a repository: its main checkout, or the directory itself where there is none. It
- * refuses a directory that is in Git when Git cannot say, because that path could never be matched.
+ * refuses a directory for which Git cannot say, because the saved path might then never be matched.
  */
 export function repositoryToSave(directory: string): string {
+  // The server refuses what is not a directory.
+  if (statSync(directory, { throwIfNoEntry: false })?.isDirectory() !== true) {
+    return directory;
+  }
   try {
     return mainCheckout(directory) ?? directory;
   } catch (error) {
-    // The server refuses a directory that does not exist.
-    if (existsSync(directory) && looksLikeGit(directory)) {
-      throw new Refusal(`Git cannot say where the main checkout is. Nothing was changed.\n${said(error)}`);
+    if (noCheckout.test(error instanceof Error ? error.message : "")) {
+      return directory;
     }
-    return directory;
+    throw new Refusal(`Git cannot say where the main checkout is. Nothing was changed.\n${said(error)}`);
   }
 }
 
