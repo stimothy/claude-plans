@@ -90,7 +90,10 @@ describe("the repository path that is given", () => {
     const result = await project("add", "studio", "--title", "A", "--repository", join(broken, "inside"));
 
     expect(result.code).toBe(1);
-    expect(result.errors).toMatch(/^Git cannot say where the main checkout is\. Nothing was changed\.\n.+nowhere/);
+    // Git's reason follows. Its words differ between versions, and name the missing directory or the .git file.
+    expect(result.errors).toMatch(
+      /^Git cannot say where the main checkout is\. Nothing was changed\.\nfatal: .+(?:nowhere|broken)/,
+    );
     expect(await lines("list")).toEqual(["No projects."]);
   });
 
