@@ -71,7 +71,9 @@ With the server running, the command keeps projects, which the web page does not
 | `claude-plans project delete <id>`               | Deletes a project that no plan covers.              |
 
 `--repository <path>`, on `add` or `edit`, saves the main checkout of the Git repository at that path. In that
-repository or any of its worktrees, `project show` then needs no id. `--project <id>` names another project.
+repository or any of its worktrees, `project show` then needs no id. `--project <id>` names a project instead,
+which a repository with no main checkout always needs, such as a worktree of a bare repository kept under
+another name than `.git`.
 
 `claude-plans help project` lists every option, and each command also takes `--json`.
 
