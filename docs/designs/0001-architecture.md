@@ -259,12 +259,13 @@ repository with no main checkout, or in one that no project has, it lists every 
 refused where Git cannot answer or several projects match. A line of the list has the plan's state, and its
 counts of open questions and of assumptions not marked reviewed when they are above zero.
 
-`log add` and `log show` keep a plan's entries, and every call names the plan. `add` takes one entry from its
+`log add`, `log show`, and `log edit` keep a plan's entries, and every call names the plan. `add` takes one entry from its
 options, or with `--batch` a JSON object from each line of standard input, in the same words as the options, so that
 long text needs no shell quoting. The command checks each entry before it sends any, in those words, and a mistake
 names the line without quoting it, since errors can be logged and entry text must not be. An entry is shown as one
 line, then its detail, indented, then a line for each link. A state that another entry ended, and each link, carry
-that entry's number beside its id.
+that entry's number beside its id. `edit` gives one mark, replaced by a newer entry or reviewed, and prints
+the entry's line as it is then.
 
 ## Install
 
