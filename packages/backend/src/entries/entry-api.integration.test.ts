@@ -39,7 +39,13 @@ describe("the entry API", () => {
       [2, "standing", null],
     ]);
     expect(links).toEqual([
-      expect.objectContaining({ kind: "resolves", fromEntryId: answer?.id, toEntryId: asked?.id }),
+      expect.objectContaining({
+        kind: "resolves",
+        fromEntryId: answer?.id,
+        toEntryId: asked?.id,
+        fromNumber: 2,
+        toNumber: 1,
+      }),
     ]);
   });
 

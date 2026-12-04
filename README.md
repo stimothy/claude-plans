@@ -4,8 +4,8 @@ A planning studio for plans made with Claude. It runs on your own computer as a 
 `claude-plans` command.
 
 The project is at an early stage. You can install the studio, run it, check its health, and choose the web page's
-colors. The command keeps projects and plans, but it cannot yet write or read a plan's log, and the web page shows
-neither.
+colors. The command keeps projects, plans, and their logs, though it cannot yet list a log or mark its entries, and
+the web page shows none of them.
 
 ## Requirements
 
@@ -96,6 +96,31 @@ saying so, where it finds no project for the directory.
 
 A plan is `planning`, `implementing`, `done`, or `archived`. `claude-plans help plan` lists every option, and each
 command also takes `--json`.
+
+### A plan's log
+
+A log holds the decisions, assumptions, and questions of one plan. Each entry records who made it, the user or
+Claude, and gets a number in its plan and an id:
+
+```sh
+claude-plans log add --plan <plan-id> --by claude --type question --for user "Can a plan be deleted?"
+claude-plans log add --plan <plan-id> --by user --type decision --resolves <entry-id> "Only an empty one."
+claude-plans log show --plan <plan-id> <entry-id>
+```
+
+`add` prints each new entry's number and id. A newer entry can link to older ones of its plan: it `--resolves` a
+question, `--confirms` or `--overturns` an assumption, or `--replaces` any entry. `show` prints whole entries, with
+their detail and links. Nothing deletes an entry or changes its wording.
+
+`log add --plan <plan-id> --batch` adds several entries at once, all or none, from a JSON object on each line of
+standard input. A link there is a list, of entry ids and of the numbers of earlier lines:
+
+```json
+{"type":"question","by":"claude","for":"user","summary":"Can a plan be deleted?"}
+{"type":"decision","by":"user","summary":"Only an empty one.","resolves":[1]}
+```
+
+A line can also give `detail`, `replaces`, `confirms`, and `overturns`. `claude-plans help log` lists every option.
 
 ### Update
 

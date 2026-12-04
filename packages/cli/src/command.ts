@@ -17,7 +17,10 @@ export interface Typed {
 /** One command. */
 export interface Command {
   readonly options: ParseArgsOptionsConfig;
-  /** The names of the arguments that it takes. Each must be given, except one in brackets, which comes last. */
+  /**
+   * The names of the arguments that it takes. Each must be given, except one in brackets, which comes last. A last
+   * name that ends in dots may be given more than once.
+   */
   readonly takes?: readonly string[];
   /** Whether an outdated build refuses it. Installing and stopping always work. */
   readonly needsCurrentBuild?: true;

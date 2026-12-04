@@ -45,7 +45,7 @@ export function itKeepsHelpShort(group: string): void {
 
       expect(result.code).toBe(0);
       expect(result.output.length, given.join(" ")).toBeLessThanOrEqual(700);
-      expect(result.output.includes(`claude-plans ${group} add <name>`)).toBe(given.includes(group));
+      expect(result.output.includes(`claude-plans ${group} add `)).toBe(given.includes(group));
     }
   });
 }
@@ -59,6 +59,9 @@ export function useStudio() {
   const dataDirectory = join(root, "data");
   const run = (...given: string[]) => runRecorded(copy, [...given, "--data-directory", dataDirectory]);
   const project = (...given: string[]) => run("project", ...given);
+  // Runs a command with what it reads from its standard input.
+  const runWith = (input: string, ...given: string[]) =>
+    runRecorded(copy, [...given, "--data-directory", dataDirectory], input);
 
   // Sends the server a request of its own, which is quicker than a command where the command is not what is tested.
   async function ask(path: string, method = "GET", body?: unknown) {
@@ -124,5 +127,5 @@ export function useStudio() {
     await Promise.all(projects.map(({ id }) => ask(projectsContract.item.pathFor(id), "DELETE")));
   });
 
-  return { root, dataDirectory, run, project, ask, printed, lines, add, addPlan, itRefusesMistakes };
+  return { root, dataDirectory, run, runWith, project, ask, printed, lines, add, addPlan, itRefusesMistakes };
 }

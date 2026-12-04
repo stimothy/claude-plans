@@ -13,8 +13,13 @@ import type { Terminal } from "../terminal.ts";
 
 const listed = 50;
 
-/** What one of these commands does with the server, given what was typed. It returns the lines to print. */
-export type Action = (typed: Typed) => (api: ServerApi) => Promise<string[]>;
+type Act = (api: ServerApi) => Promise<string[]>;
+
+/**
+ * What one of these commands does, given what was typed, and the terminal for one that reads input. It returns what
+ * to do with the server, which returns the lines to print.
+ */
+export type Action = (typed: Typed, terminal: Terminal) => Act | Promise<Act>;
 
 /** A command that works through the server's API. */
 export function resourceCommand(options: Command["options"], takes: readonly string[], action: Action): Command {
@@ -25,7 +30,7 @@ export function resourceCommand(options: Command["options"], takes: readonly str
     // What was typed is checked before the server is looked for, so that a mistake is told apart from a stopped
     // server.
     run: async (dataDirectory, typed, terminal: Terminal, { version }) => {
-      const act = action(typed);
+      const act = await action(typed, terminal);
       for (const line of await act(await connectServer(dataDirectory, version))) {
         terminal.print(line);
       }
@@ -112,11 +117,11 @@ export function requireChange<Change extends object>(change: Change): Change {
 
 /** The command that adds a record, which takes its short name and needs a title. */
 export function addCommand(options: Command["options"], action: Action): Command {
-  return resourceCommand(options, ["<name>"], (typed) => {
+  return resourceCommand(options, ["<name>"], (typed, terminal) => {
     if (typed.values["title"] === undefined) {
       throw new UsageMistake("Give --title.");
     }
-    return action(typed);
+    return action(typed, terminal);
   });
 }
 

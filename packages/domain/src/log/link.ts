@@ -27,6 +27,14 @@ export const linkSchema = z.object({
 /** A link from a newer entry to an older one. */
 export type Link = z.infer<typeof linkSchema>;
 
+const numberSchema = z.int().positive();
+
+/** Checks a link as it is read: with the numbers of its entries, which people know them by. */
+export const readLinkSchema = linkSchema.extend({ fromNumber: numberSchema, toNumber: numberSchema });
+
+/** A link with the numbers of the entries that it joins. */
+export type ReadLink = z.infer<typeof readLinkSchema>;
+
 type LinkedEntry = Pick<Entry, "planId" | "number" | "type">;
 
 interface Rule {

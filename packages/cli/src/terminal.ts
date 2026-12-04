@@ -8,6 +8,8 @@
 export interface Terminal {
   readonly print: (line: string) => void;
   readonly printError: (line: string) => void;
+  /** Returns all that standard input holds. */
+  readonly readInput: () => Promise<string>;
   /** Whether a signal must be passed on to a server in the foreground. Windows gives it to both programs. */
   readonly passesSignalsOn: boolean;
   /** Listens for the signals that ask a program to stop, until the returned function is called. */

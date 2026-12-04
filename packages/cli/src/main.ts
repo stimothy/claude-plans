@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import { join } from "node:path";
+import { text } from "node:stream/consumers";
 
 import { runCommandLine } from "./command-line.ts";
 import { surroundingsOf } from "./surroundings.ts";
@@ -21,6 +22,7 @@ process.exitCode = await runCommandLine(
     printError: (line) => {
       console.error(line);
     },
+    readInput: () => text(process.stdin),
     passesSignalsOn: process.platform !== "win32",
     onSignal: (listener) => {
       for (const signal of signals) {
