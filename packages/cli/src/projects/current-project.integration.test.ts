@@ -1,11 +1,11 @@
 import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { commitAll } from "../install/fake-repository.ts";
 import { runGit } from "../install/run-program.ts";
-import { useStudio } from "./test-studio.ts";
+import { from, useStudio } from "../resources/test-studio.ts";
 
 const { root, dataDirectory, project, lines, add } = useStudio();
 const checkout = join(root, "checkout");
@@ -32,14 +32,6 @@ beforeAll(() => {
   symlinkSync(plain, link, "junction");
   writeFileSync(join(checkout, "file"), "");
 });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-function from(directory: string): void {
-  vi.spyOn(process, "cwd").mockReturnValue(directory);
-}
 
 // The first line that show prints, which names the project that it took.
 const shown = async (...given: string[]) => (await lines("show", ...given))[0];

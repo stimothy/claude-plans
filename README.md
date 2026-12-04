@@ -3,8 +3,9 @@
 A planning studio for plans made with Claude. It runs on your own computer as a server, a web page, and the
 `claude-plans` command.
 
-The project is at an early stage. It cannot create or show plans yet. What works is the base for them: you can
-install the studio, run it, check its health, and choose the web page's colors.
+The project is at an early stage. You can install the studio, run it, check its health, and choose the web page's
+colors. The command keeps projects and plans, but it cannot yet write or read a plan's log, and the web page shows
+neither.
 
 ## Requirements
 
@@ -76,6 +77,25 @@ which a repository with no main checkout always needs, such as a worktree of a b
 another name than `.git`.
 
 `claude-plans help project` lists every option, and each command also takes `--json`.
+
+### Plans
+
+A plan is a piece of work in one or more projects. The command keeps them too:
+
+| Command                                       | What it does                                      |
+| --------------------------------------------- | ------------------------------------------------- |
+| `claude-plans plan add <name> --title <text>` | Adds a plan, and prints its name and id.          |
+| `claude-plans plan list`                      | Lists plans. `--all` includes archived ones.      |
+| `claude-plans plan edit <id>`                 | Changes a plan, such as its state with `--state`. |
+| `claude-plans plan delete <id>`               | Deletes a plan whose log is empty.                |
+
+In a project's repository, `plan add` covers that project and `plan list` shows the plans that cover it.
+`--project <id>` names a project instead, and on `add` and `edit` it can be repeated. On `edit`, the projects
+named replace all of the plan's projects. `plan list --every-project` lists every plan, as `list` also does,
+saying so, where it finds no project for the directory.
+
+A plan is `planning`, `implementing`, `done`, or `archived`. `claude-plans help plan` lists every option, and each
+command also takes `--json`.
 
 ### Update
 
