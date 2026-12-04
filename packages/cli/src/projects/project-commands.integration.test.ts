@@ -5,12 +5,12 @@ import { plansContract, projectSchema, projectsContract } from "@claude-plans/do
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { runRecorded } from "../recording-terminal.ts";
-import { copy, useStudio } from "./test-studio.ts";
+import { copy, expectWithinLimits, itKeepsHelpShort, useStudio } from "../resources/test-studio.ts";
 
 const missing = "00000000-0000-4000-8000-000000000000";
 
 // One real server serves the whole file, and each test starts with no projects.
-const { root, dataDirectory, project, ask, lines, add } = useStudio();
+const { root, dataDirectory, project, ask, lines, add, itRefusesMistakes } = useStudio();
 const checkout = join(root, "checkout");
 
 beforeAll(() => {
@@ -158,11 +158,9 @@ describe("a project command that cannot be done", () => {
 
     expect(result.code).toBe(1);
     expect(result.errors).toMatch(/plan.*archive/i);
-    const { id: plan } = made.body as { id: string };
-    await ask(plansContract.item.pathFor(plan), "DELETE");
   });
 
-  it.each([
+  itRefusesMistakes("project", [
     [["add", "studio"], "Give --title."],
     [["add"], "Give <name>."],
     [["delete"], "Give <id>."],
@@ -178,14 +176,7 @@ describe("a project command that cannot be done", () => {
     [["remove", missing], 'Unknown command "project remove".'],
     [["show", missing, "--project", missing], "Give <id> or --project, not both."],
     [["show", "--project", "studio"], '"studio" is not an id.'],
-  ])("refuses %j as a mistake, briefly, and says where the help is", async (given, problem) => {
-    const result = await project(...given);
-
-    expect(result.code).toBe(2);
-    expect(result.errors).toContain(problem);
-    expect(result.errors).toContain("See claude-plans help project");
-    expect(result.errors.length).toBeLessThan(150 + dataDirectory.length);
-  });
+  ]);
 
   it("says that a name is taken, and how to see the others", async () => {
     await added("studio");
@@ -218,25 +209,13 @@ describe("a project command that cannot be done", () => {
 describe("the length of what is printed", () => {
   it("stays within each command's limit", async () => {
     const id = await added("studio", "--description", "x".repeat(200));
-    const limits: [string[], number][] = [
+    await expectWithinLimits(lines, [
       [["list"], 80],
       [["show", id], 300],
       [["edit", id, "--title", "The studio project"], 50],
       [["delete", id], 50],
-    ];
-
-    for (const [given, limit] of limits) {
-      expect((await lines(...given)).join("\n").length, given.join(" ")).toBeLessThanOrEqual(limit);
-    }
+    ]);
   });
 
-  it("keeps the help short", async () => {
-    for (const given of [["help"], ["help", "project"], ["project", "--help"]]) {
-      const result = await runRecorded(copy, given);
-
-      expect(result.code).toBe(0);
-      expect(result.output.length, given.join(" ")).toBeLessThanOrEqual(700);
-      expect(result.output.includes("claude-plans project add <name>")).toBe(given.includes("project"));
-    }
-  });
+  itKeepsHelpShort("project");
 });

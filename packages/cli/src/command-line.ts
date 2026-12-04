@@ -17,6 +17,7 @@ import { errorMessage } from "./error-message.ts";
 import { requireCurrentBuild } from "./install/outdated-build.ts";
 import { Refusal } from "./install/refusal.ts";
 import { printable } from "./output/printed.ts";
+import { planCommands } from "./plans/plan-commands.ts";
 import { projectCommands } from "./projects/project-commands.ts";
 import { type Surroundings, targetDirectory } from "./surroundings.ts";
 import type { Terminal } from "./terminal.ts";
@@ -29,6 +30,7 @@ const usage = `Usage:
   claude-plans stop [--data-directory <path>]
   claude-plans health [--data-directory <path>] [--json]
   claude-plans project <command>   Keeps projects. See claude-plans help project.
+  claude-plans plan <command>      Keeps plans. See claude-plans help plan.
 
 An installed command uses the data directory that it was installed in unless another is given. The repository's
 own copy, run with npm run claude-plans, always needs one, and never takes the real one. The first install of the
@@ -66,7 +68,10 @@ const commands = new Map<string, Command>([
   ],
 ]);
 
-const groups = new Map<string, CommandGroup>([["project", projectCommands]]);
+const groups = new Map<string, CommandGroup>([
+  ["project", projectCommands],
+  ["plan", planCommands],
+]);
 
 interface Invocation {
   /** The command's words, such as "project add". */

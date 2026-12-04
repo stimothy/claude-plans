@@ -6,9 +6,9 @@ description: "How the application's packages, data, server, command, and web pag
 ## Overview
 
 claude-plans is a planning studio for plans made with Claude, which runs on the user's own computer. It is the
-base that planning will be built on, and holds no plans yet. It is a server, a web page that says hello and
-offers color settings, and the `claude-plans` command, which installs, starts, checks, and stops the server, and
-keeps projects through it.
+base that planning will be built on. It is a server, a web page that says hello and offers color settings, and
+the `claude-plans` command, which installs, starts, checks, and stops the server, and keeps projects and plans
+through it. Nothing writes a plan's content yet but the API.
 [Development and repository](0002-development-and-repository.md) describes how the repository around the
 application works.
 
@@ -214,10 +214,10 @@ directory has one name however its path was typed. A client has to name its own 
 
 ## Command line
 
-`cli` is the `claude-plans` command, with `install`, `start`, `stop`, `health`, and `project`. It runs either from
-the repository, with `npm run claude-plans`, or as a copy that `install` saved. The repository's copy must be given
-the full path of a data directory, so that code under development has no default that could lead to the real data.
-An installed copy uses the data directory that holds it, unless it is given another.
+`cli` is the `claude-plans` command, with `install`, `start`, `stop`, `health`, `project`, and `plan`. It runs
+either from the repository, with `npm run claude-plans`, or as a copy that `install` saved. The repository's copy
+must be given the full path of a data directory, so that code under development has no default that could lead to
+the real data. An installed copy uses the data directory that holds it, unless it is given another.
 
 `start` may not import the backend, so it runs the server program as a separate process and waits for its report.
 In the foreground, it then waits for the server to end. A terminal's Ctrl+C reaches both programs, but another
@@ -250,6 +250,13 @@ spells them now. `--project` names a project instead, and works outside Git. A r
 directory outside Git, or in a repository that has no main checkout, is saved as given, while one that Git cannot
 answer for is refused. If several saved paths lead to one checkout, the lookup names those projects instead of
 choosing one.
+
+`plan` adds, lists, edits, and deletes plans, and shares with `project` how a command reaches the server, writes,
+and cuts a list. Without `--project`, `add` covers the project that this lookup finds, and prints which, since the
+caller did not name it. `list` narrows to that project, but where there is none to find, outside Git, in a
+repository with no main checkout, or in one that no project has, it lists every plan and says so first. It is
+refused where Git cannot answer or several projects match. A line of the list has the plan's state, and its
+counts of open questions and of assumptions not marked reviewed when they are above zero.
 
 ## Install
 
